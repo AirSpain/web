@@ -49,10 +49,8 @@ export default function RegistrationPage() {
                         };
                         err.fieldErrors = mapErrors(errors);
 
-                        if(err) {
-                            if(err.fieldErrors.email) err.fieldErrors.email = t.auth.emailAlreadyExists;
-                            if(err.fieldErrors.password) err.fieldErrors.password = t.auth.invalidPassword
-                        }
+                        if(err.fieldErrors.email_1) err.fieldErrors.email_1 = t.auth.emailAlreadyExists;
+                        if(err.fieldErrors.pass_1) err.fieldErrors.pass_1 = t.auth.invalidPassword
                         reject(err);
                     },
                 },
