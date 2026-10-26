@@ -157,7 +157,9 @@ jobs:
           mkdir -p "$WEB_DIR/bootstrap/cache"
           chmod -R ug+rwX "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache"
           rm -rf "$RUNNER_TEMP/release"
-
+      - name: Change permissions 
+        run:  | 
+          chown -R gugu:gugu "$WEB_DIR"
       - name: Run migrations and cache config
         working-directory: ${{ env.WEB_DIR }}
         run: |
