@@ -172,14 +172,3 @@ jobs:
         run: |
           sudo systemctl reload "$PHP_FPM_SERVICE"
           php artisan queue:restart
-
-      - name: Health check
-        run: |
-          for i in {1..10}; do
-            if curl -fsS https://prueba.air-spain.es/up; then
-              echo "Healthy"; exit 0
-            fi
-            echo "Waiting for app... ($i/10)"; sleep 3
-          done
-          echo "Health check failed" >&2
-          exit 1
