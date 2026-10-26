@@ -1,6 +1,24 @@
-
 import { router } from "@inertiajs/react";
 import { Register } from "@cristian9751/sky-portal-component-library";
+
+// clave del backend -> name del campo en el formulario
+const ERROR_FIELD_MAP: Record<string, string> = {
+    name: "nombre",
+    surname: "apellidos",
+    countryID: "countryID",
+    email: "email_1",
+    password: "pass_1",
+    password_confirmation: "pass_2",
+    airport: "airport",
+    idvatsim: "idvatsim",
+    idivao: "idivao",
+    idsimbrief: "idsimbrief",
+};
+
+const mapErrors = (errors: Record<string, string>) =>
+    Object.fromEntries(
+        Object.entries(errors).map(([key, msg]) => [ERROR_FIELD_MAP[key] ?? key, msg]),
+    );
 
 export default function RegistrationPage() {
     const handleRegistration = (data: FormData): Promise<void> => {
@@ -22,29 +40,11 @@ export default function RegistrationPage() {
                 {
                     onSuccess: () => resolve(),
                     onError: (errors) => {
-                        const message =
-                            Object.entries(errors).map(([key, value]) => {
-                                let newKey = ""
-                                switch(key) {
-                                    case "password":
-                                        newKey = `pass_1`
-                                        break;
-                                    case "name":
-                                        newKey = `nombre`
-                                        break;
-                                    case "surname":
-                                        newKey = `apellidos`
-                                        break;
-                                    default:
-                                        newKey = key
-                                }
-                                return [ newKey, value]
-                            }).find(
-                                (error) => typeof error === "string",
-                            ) ?? "registrationError";
-                        const error = new Error(String(message));
-                        console.log(`Error object`, error);
-                        reject(error);
+                        const err = new Error("Validation failed") as Error & {
+                            fieldErrors?: Record<string, string>;
+                        };
+                        err.fieldErrors = mapErrors(errors);
+                        reject(err);
                     },
                 },
             );
