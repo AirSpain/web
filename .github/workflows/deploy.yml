@@ -66,7 +66,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
+      - uses: healthplace/npmrc-registry-login-action@v1.0.9
+        with:
+          scope: "@cristian9751"
+          registry: "https://npm.pkg.github.com"
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
