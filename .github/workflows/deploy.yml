@@ -80,7 +80,7 @@ jobs:
         uses: healthplace/npmrc-registry-login-action@v1.0.9
         with:
           scope: "@cristian9751"
-          registry: https://npm.pkg.github.com:_authToken=${{ secrets.GITHUB_TOKEN }}
+          registry: https://npm.pkg.github.com:_authToken=${{ secrets.REGISTRY_TOKEN }}
       
       - name: Set up Node.js
         uses: actions/setup-node@v4
