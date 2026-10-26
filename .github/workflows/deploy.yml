@@ -60,6 +60,8 @@ jobs:
   # 2. Build: GitHub-hosted runner (runs in parallel with tests)
   # ---------------------------------------------------------------
   build:
+    environment:
+      name: test
     name: Build release
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -80,7 +82,7 @@ jobs:
         with:
           scope: "@cristian9751"
           registry: https://npm.pkg.github.com
-          auth-token: ${{ secrets.GITHUB_TOKEN }}
+          auth-token: ${{ secrets.REGISTRY_TOKEN }}
       
       - name: Set up Node.js
         uses: actions/setup-node@v4
