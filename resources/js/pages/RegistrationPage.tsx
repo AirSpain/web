@@ -17,17 +17,10 @@ const ERROR_FIELD_MAP: Record<string, string> = {
 
 
 
-function mapMessage(field : string, msg : string, t: any ) : string  {
-    let newMsg = msg;
-    if(field == "password " && msg == "The given password has appeared in a data leak. Please choose a different password.") {
-        newMsg = t.auth.invalidPassword
-    }
 
-    return newMsg
-}
-const mapErrors = (errors: Record<string, string>, t : any) =>
+const mapErrors = (errors: Record<string, string>) =>
     Object.fromEntries(
-        Object.entries(errors).map(([key, msg]) => [ERROR_FIELD_MAP[key] ?? key, mapMessage(key, msg, t)]),
+        Object.entries(errors).map(([key, msg]) => [ERROR_FIELD_MAP[key] ?? key, msg]),
     );
 
 export default function RegistrationPage() {
@@ -54,7 +47,12 @@ export default function RegistrationPage() {
                         const err = new Error("Validation failed") as Error & {
                             fieldErrors?: Record<string, string>;
                         };
-                        err.fieldErrors = mapErrors(errors, t);
+                        err.fieldErrors = mapErrors(errors);
+
+                        if(err) {
+                            if(err.fieldErrors.email) err.fieldErrors.email = t.auth.emailAlreadyExists;
+                            if(err.fieldErrors.password) err.fieldErrors.password = t.auth.invalidPassword
+                        }
                         reject(err);
                     },
                 },
