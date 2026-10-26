@@ -66,10 +66,6 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: healthplace/npmrc-registry-login-action@v1.0.9
-        with:
-          scope: "@cristian9751"
-          registry: "https://npm.pkg.github.com"
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -80,7 +76,12 @@ jobs:
 
       - name: Install production dependencies
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
-
+      - name: Login to registry 
+        uses: healthplace/npmrc-registry-login-action@v1.0.9
+        with:
+          scope: "@cristian9751"
+          registry: "https://npm.pkg.github.com"
+      
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
