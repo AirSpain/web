@@ -128,7 +128,7 @@ jobs:
   deploy:
     name: Deploy
     needs: [test, build]
-    runs-on: [self-hosted, linux, x64, ARM64]
+    runs-on: [self-hosted, linux]
     timeout-minutes: 15
     environment: production
 
