@@ -31,7 +31,7 @@ jobs:
         with:
           name: release
           path: .
- 
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -39,18 +39,18 @@ jobs:
           extensions: ${{ env.PHP_EXTENSIONS }}
           coverage: none
           tools: composer
- 
+
       - name: Cache Composer packages
         uses: actions/cache@v4
         with:
           path: ~/.composer/cache
           key: composer-${{ hashFiles('composer.lock') }}
           restore-keys: composer-
- 
+
       # The artifact only has production dependencies; add the dev ones (Pest, PHPUnit...)
       - name: Install dev dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
- 
+
       - name: Prepare environment
         run: |
           cp .env.example .env
@@ -58,7 +58,7 @@ jobs:
           # storage/ is not part of the artifact
           mkdir -p storage/framework/{cache/data,sessions,views} storage/logs
           mkdir -p bootstrap/cache
- 
+
       - name: Run tests
         run: php artisan test
         env:
@@ -157,12 +157,13 @@ jobs:
           mkdir -p "$WEB_DIR/bootstrap/cache"
           chmod -R ug+rwX "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache"
           rm -rf "$RUNNER_TEMP/release"
-      - name: Change permissions 
-        run:  | 
+      - name: Change permissions
+        run:  |
           chown -R gugu:gugu "$WEB_DIR"
-      - name: Run migrations and cache config
+      - name: Run composer,  migrations and cache config
         working-directory: ${{ env.WEB_DIR }}
         run: |
+          composer install
           php artisan migrate --force
           php artisan config:cache
           php artisan route:cache
