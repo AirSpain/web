@@ -23,19 +23,18 @@ export default function RegistrationPage() {
                     onSuccess: () => resolve(),
                     onError: (errors) => {
                         const message =
-
                             Object.entries(errors).map(([key, value]) => {
                                 let newKey = ""
                                 switch(key) {
                                     case "password":
                                         newKey = `pass_1`
-                                    break;
+                                        break;
                                     case "name":
                                         newKey = `nombre`
-                                    break;
+                                        break;
                                     case "surname":
                                         newKey = `apellidos`
-                                    break;
+                                        break;
                                     default:
                                         newKey = key
                                 }
@@ -43,7 +42,9 @@ export default function RegistrationPage() {
                             }).find(
                                 (error) => typeof error === "string",
                             ) ?? "registrationError";
-                        reject(new Error(String(message)));
+                        const error = new Error(String(message));
+                        console.log(`Error object`, error);
+                        reject(error);
                     },
                 },
             );
