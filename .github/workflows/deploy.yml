@@ -57,7 +57,7 @@ jobs:
           DB_DATABASE: ":memory:"
 
   # ---------------------------------------------------------------
-  # 2. Build: GitHub-hosted runner (runs in parallel with tests)
+  # 2. Build: GitHub-hosted runner
   # ---------------------------------------------------------------
   build:
     environment:
@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
@@ -77,13 +78,14 @@ jobs:
 
       - name: Install production dependencies
         run: composer install --no-dev --no-interaction --prefer-dist --optimize-autoloader --no-progress
+
       - name: Login to registry
         uses: healthplace/npmrc-registry-login-action@v1.0.9
         with:
           scope: "@cristian9751"
           registry: https://npm.pkg.github.com
           auth-token: ${{ secrets.REGISTRY_TOKEN }}
-      
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
@@ -95,24 +97,22 @@ jobs:
           npm ci
           npm run build
 
-      # tar keeps permissions and symlinks, which upload-artifact alone would lose
-      - name: Package release
-        run: |
-          tar -czf release.tar.gz \
-            --exclude='./.git' \
-            --exclude='./.github' \
-            --exclude='./node_modules' \
-            --exclude='./tests' \
-            --exclude='./.env' \
-            --exclude='./storage' \
-            --exclude='./release.tar.gz' \
-            .
-
+      # Sube toda la aplicación (código + vendor + public/build) como artefacto.
+      # include-hidden-files es necesario para public/.htaccess, .env.example, etc.
       - name: Upload release artifact
         uses: actions/upload-artifact@v4
         with:
           name: release
-          path: release.tar.gz
+          path: |
+            .
+            !.git/**
+            !.github/**
+            !node_modules/**
+            !tests/**
+            !.env
+            !storage/**
+          include-hidden-files: true
+          if-no-files-found: error
           retention-days: 7
 
   # ---------------------------------------------------------------
@@ -126,24 +126,22 @@ jobs:
     environment: production
 
     env:
-      APP_DIR: /home/gugu/web/prueba.air-spain.es          # contains releases/, shared/ and current -> releases/<sha>
+      APP_DIR: /home/gugu/web/prueba.air-spain.es   # contains releases/, shared/ and current -> releases/<sha>
       PHP_FPM_SERVICE: php8.3-fpm
       KEEP_RELEASES: 5
 
     steps:
+      # Descarga el artefacto directamente en el directorio de la nueva release
       - name: Download release artifact
         uses: actions/download-artifact@v4
         with:
           name: release
+          path: ${{ env.APP_DIR }}/releases/${{ github.sha }}
 
-      - name: Unpack release
+      - name: Link shared files
         run: |
           RELEASE_DIR="$APP_DIR/releases/${{ github.sha }}"
           echo "RELEASE_DIR=$RELEASE_DIR" >> "$GITHUB_ENV"
-
-          mkdir -p "$RELEASE_DIR"
-          tar -xzf release.tar.gz -C "$RELEASE_DIR"
-          rm -f release.tar.gz
 
           # Persistent files live in shared/ and are linked into every release
           ln -sfn "$APP_DIR/shared/.env" "$RELEASE_DIR/.env"
