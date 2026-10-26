@@ -126,31 +126,33 @@ jobs:
     environment: production
 
     env:
-      APP_DIR: /home/gugu/web/prueba.air-spain.es   # contains releases/, shared/ and current -> releases/<sha>
+      WEB_DIR: /home/gugu/web/prueba.air-spain.es/public_html
       PHP_FPM_SERVICE: php8.3-fpm
-      KEEP_RELEASES: 5
 
     steps:
-      # Descarga el artefacto directamente en el directorio de la nueva release
+      # Artifact built from the commit that triggered this run
       - name: Download release artifact
         uses: actions/download-artifact@v4
         with:
           name: release
-          path: ${{ env.APP_DIR }}/releases/${{ github.sha }}
+          path: ${{ runner.temp }}/release
 
-      - name: Link shared files
+      # .env and storage/ stay on the server and are never overwritten or deleted
+      - name: Sync files to public_html
         run: |
-          RELEASE_DIR="$APP_DIR/releases/${{ github.sha }}"
-          echo "RELEASE_DIR=$RELEASE_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$WEB_DIR"
+          rsync -a --delete \
+            --exclude '/.env' \
+            --exclude '/storage' \
+            "$RUNNER_TEMP/release/" "$WEB_DIR/"
 
-          # Persistent files live in shared/ and are linked into every release
-          ln -sfn "$APP_DIR/shared/.env" "$RELEASE_DIR/.env"
-          ln -sfn "$APP_DIR/shared/storage" "$RELEASE_DIR/storage"
-          mkdir -p "$RELEASE_DIR/bootstrap/cache"
-          chmod -R ug+rwX "$RELEASE_DIR/bootstrap/cache"
+          mkdir -p "$WEB_DIR"/storage/{app/public,framework/{cache/data,sessions,views},logs}
+          mkdir -p "$WEB_DIR/bootstrap/cache"
+          chmod -R ug+rwX "$WEB_DIR/storage" "$WEB_DIR/bootstrap/cache"
+          rm -rf "$RUNNER_TEMP/release"
 
       - name: Run migrations and cache config
-        working-directory: ${{ env.RELEASE_DIR }}
+        working-directory: ${{ env.WEB_DIR }}
         run: |
           php artisan migrate --force
           php artisan config:cache
@@ -158,31 +160,19 @@ jobs:
           php artisan view:cache
           php artisan event:cache
 
-      - name: Activate release
+      - name: Reload services
+        working-directory: ${{ env.WEB_DIR }}
         run: |
-          # Atomic symlink swap
-          ln -sfn "$RELEASE_DIR" "$APP_DIR/current_tmp"
-          mv -Tf "$APP_DIR/current_tmp" "$APP_DIR/current"
-
-          # Reload PHP-FPM (clears OPcache) and restart queue workers
           sudo systemctl reload "$PHP_FPM_SERVICE"
-          php "$APP_DIR/current/artisan" queue:restart
-          # If you use Horizon instead:
-          # php "$APP_DIR/current/artisan" horizon:terminate
+          php artisan queue:restart
 
       - name: Health check
         run: |
           for i in {1..10}; do
-            if curl -fsS http://localhost/up; then
+            if curl -fsS https://prueba.air-spain.es/up; then
               echo "Healthy"; exit 0
             fi
             echo "Waiting for app... ($i/10)"; sleep 3
           done
           echo "Health check failed" >&2
           exit 1
-
-      - name: Clean up old releases
-        if: success()
-        run: |
-          cd "$APP_DIR/releases"
-          ls -1dt */ | tail -n +$((KEEP_RELEASES + 1)) | xargs -r rm -rf
