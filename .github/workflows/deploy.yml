@@ -149,7 +149,7 @@ jobs:
         run: |
           mkdir -p "$WEB_DIR"
           rsync -a --delete \
-            --exclude '/.env' \
+            --exclude '.env' \
             --exclude '/storage' \
             "$RUNNER_TEMP/release/" "$WEB_DIR/"
 
