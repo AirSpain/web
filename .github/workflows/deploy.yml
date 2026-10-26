@@ -13,7 +13,7 @@ permissions:
   contents: read
 
 env:
-  PHP_VERSION: "8.3"
+  PHP_VERSION: "8.5"
   PHP_EXTENSIONS: mbstring, intl, pdo_mysql, bcmath, gd, zip, redis
 
 jobs:
