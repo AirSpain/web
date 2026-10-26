@@ -1,5 +1,4 @@
 name: Deploy Laravel
-
 on:
   push:
     branches: [master]
@@ -62,6 +61,8 @@ jobs:
   # ---------------------------------------------------------------
   build:
     name: Build release
+    environment:
+      name: test
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
