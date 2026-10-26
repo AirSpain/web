@@ -116,7 +116,6 @@ jobs:
             !.git/**
             !.github/**
             !node_modules/**
-            !tests/**
             !.env
             !storage/**
           include-hidden-files: true
