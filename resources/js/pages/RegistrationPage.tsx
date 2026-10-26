@@ -23,10 +23,26 @@ export default function RegistrationPage() {
                     onSuccess: () => resolve(),
                     onError: (errors) => {
                         const message =
-                            Object.values(errors).find(
+
+                            Object.entries(errors).map(([key, value]) => {
+                                let newKey = ""
+                                switch(key) {
+                                    case "password":
+                                        newKey = `pass_1`
+                                    break;
+                                    case "name":
+                                        newKey = `nombre`
+                                    break;
+                                    case "surname":
+                                        newKey = `apellidos`
+                                    break;
+                                    default:
+                                        newKey = key
+                                }
+                                return [ newKey, value]
+                            }).find(
                                 (error) => typeof error === "string",
                             ) ?? "registrationError";
-
                         reject(new Error(String(message)));
                     },
                 },
