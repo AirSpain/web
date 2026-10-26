@@ -1,4 +1,5 @@
 /.phpunit.cache
+/package-lock.json
 /bootstrap/ssr
 /node_modules
 /public/build
