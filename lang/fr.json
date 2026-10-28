@@ -1,0 +1,13 @@
+
+{
+    "Verificación de cuenta": "Vérification du compte",
+    "Verifiy your email": "Vérifiez votre adresse e-mail",
+    "Hi": "Bonjour",
+    "plase confirm your email message": "Merci de vous être inscrit. Veuillez confirmer votre adresse e-mail pour terminer votre inscription et activer votre compte.",
+    "Verify link": "Vérifier mon compte",
+    "Only one use link disclaimer": "Pour votre sécurité, ce lien de vérification est unique et ne peut être utilisé qu'une seule fois. Il peut expirer.",
+    "Button not working question": "Le bouton ne fonctionne pas ? Copiez et collez le lien suivant dans votre navigateur :",
+    "Ignore email disclaimer": "Si vous n'avez pas créé de compte, vous pouvez ignorer cet e-mail.",
+    "Copyright disclaimer": "© :year :app. Tous droits réservés.",
+    "Feel free to reply to this email if you have any issue with the verification": "Si vous rencontrez des difficultés pour vérifier votre adresse e-mail, vous pouvez répondre à ce message."
+}
