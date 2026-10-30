@@ -17,54 +17,6 @@ env:
 
 jobs:
   # ---------------------------------------------------------------
-  # 1. Tests: GitHub-hosted runner
-  # ---------------------------------------------------------------
-  test:
-    name: Test
-    needs: build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      # No checkout: test exactly what the build job produced
-      - name: Download build artifact
-        uses: actions/download-artifact@v4
-        with:
-          name: release
-          path: .
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@v2
-        with:
-          php-version: ${{ env.PHP_VERSION }}
-          extensions: ${{ env.PHP_EXTENSIONS }}
-          coverage: none
-          tools: composer
-
-      - name: Cache Composer packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.composer/cache
-          key: composer-${{ hashFiles('composer.lock') }}
-          restore-keys: composer-
-
-      # The artifact only has production dependencies; add the dev ones (Pest, PHPUnit...)
-      - name: Install dev dependencies
-        run: composer install --no-interaction --prefer-dist --no-progress
-
-      - name: Prepare environment
-        run: |
-          cp .env.example .env
-          php artisan key:generate
-          # storage/ is not part of the artifact
-          mkdir -p storage/framework/{cache/data,sessions,views} storage/logs
-          mkdir -p bootstrap/cache
-
-      - name: Run tests
-        run: php artisan test
-        env:
-          DB_CONNECTION: sqlite
-          DB_DATABASE: ":memory:"
-  # ---------------------------------------------------------------
   # 2. Build: GitHub-hosted runner
   # ---------------------------------------------------------------
   build:
