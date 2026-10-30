@@ -21,7 +21,7 @@ return [
 
     // Texto
     'title'        => '#f8f5ee', // --foreground
-    'text'         => '#d9d6cf',
+    'text'         => 'black',
     'muted'        => '#98a6b8', // --muted-foreground
     'faint'        => '#7d8ca0',
     'line'         => '#242f3d', // --border sobre la tarjeta

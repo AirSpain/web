@@ -7,10 +7,14 @@ export default function LoginPage() {
     const { t } = useI18n()
     const handleLogin = (data: FormData): Promise<void> => {
         return new Promise((resolve, reject) => {
+
+
+            const credentialInput = String(data.get("usuario") ?? "")
+
             router.post(
                 "/login",
                 {
-                    username: String(data.get("usuario") ?? ""),
+                    credential: credentialInput.startsWith("XSN") ? credentialInput.slice(2, (credentialInput.length - 1)) : credentialInput,
                     password: String(data.get("pass") ?? ""),
                 },
                 {

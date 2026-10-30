@@ -1,14 +1,17 @@
-import { createInertiaApp, Link } from '@inertiajs/react';
-import type { ComponentType } from 'react';
+import {createInertiaApp, Link, usePage, router} from '@inertiajs/react';
+import {ComponentType, ReactNode, useEffect} from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
 import {
     LangProvider,
     SiteLayout,
+    DashboardLayout,
+    ApplicationContext, useApplicationContext
 } from '@cristian9751/sky-portal-component-library';
-import type { AppLinkProps } from '@cristian9751/sky-portal-component-library';
+import type { AppLinkProps, UserProps } from '@cristian9751/sky-portal-component-library';
 import { resolveComponent } from '@/lib/LibraryComponentLoader';
+import Inertia from "@/actions/Inertia";
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -19,23 +22,66 @@ const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
     return <Link href={to.split("/")[1]} {...props} />
 };
 
+function MainPage({children} : {children: ReactNode}) {
+    const {auth } = usePage().props;
+    const {setUser, clearUser } = useApplicationContext();
+    useEffect(() => {
+        if(auth && auth.user ) {
+            let sinceDate = new Date(auth.user.created_at)
+            const userData : UserProps = {
+                role: `user`,
+                name: auth.user.name,
+                surname: auth.user.surname,
+                profileLink: {
+                    href: `/profile/${auth.user.id}`
+                },
+                memberSince:  sinceDate.toLocaleString()
+
+            }
+
+            setUser(userData);
+        } else {
+            clearUser();
+        }
+    }, [auth?.user, setUser, clearUser])
+
+
+    return children;
+}
+
+const PanelLayout = ({ children }: { children: ReactNode }) => (
+    <MainPage>
+        <DashboardLayout linkComponent={InertiaLink} >{children}</DashboardLayout>
+    </MainPage>
+);
+
+const MainLayout = ({ children }: { children: ReactNode }) => (
+    <MainPage>
+        <SiteLayout linkComponent={InertiaLink}>{children}</SiteLayout>
+    </MainPage>
+);
+
 void createInertiaApp({
     resolve: resolveComponent,
 
     title: (title) => (title ? `${title} - ${appName}` : appName),
-
+    layout: (name : string ) => name.startsWith("Dashboard") ?
+          PanelLayout
+        : MainLayout,
     strictMode: true,
 
     withApp(app) {
         return (
-            <LangProvider>
-                <TooltipProvider delayDuration={0}>
-                    <SiteLayout linkComponent={InertiaLink}>
+            <ApplicationContext onLogout={() => {
+                router.post("/logout")
+            }}>
+                <LangProvider>
+                    <TooltipProvider delayDuration={0}>
                         {app}
-                    </SiteLayout>
-                    <Toaster />
-                </TooltipProvider>
-            </LangProvider>
+                        <Toaster />
+                    </TooltipProvider>
+                </LangProvider>
+            </ApplicationContext>
         );
     },
 

@@ -45,7 +45,8 @@ return [
     |
     */
 
-    'username' => 'email',
+    'username' => 'credential',
+
 
     'email' => 'email',
 
@@ -73,7 +74,7 @@ return [
     |
     */
 
-    'home' => '/',
+    'home' => '/dashboard',
 
     /*
     |--------------------------------------------------------------------------

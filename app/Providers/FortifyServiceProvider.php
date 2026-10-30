@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Mail\VerificationEmail;
+use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -39,6 +40,10 @@ class FortifyServiceProvider extends ServiceProvider
             $locale = $notifiable->locale ?? config('app.locale');
             return(new VerificationEmail($notifiable->name, $verificationUrl, $locale)->to($notifiable->email));
         });
+
+        Fortify::verifyEmailView(function() {
+            return Inertia::render('MustVerifyEmail');
+        });
     }
 
     /**
@@ -48,16 +53,16 @@ class FortifyServiceProvider extends ServiceProvider
     {
 
         Fortify::authenticateUsing(function (Request $request) {
-            Fortify::authenticateUsing(function (Request $request) {
-                $user = User::where('pilot_number', $request->pilot_id)->first() ??
-                    User::where('email', $request->email)->first();
+            $user = User::where('email', $request->credential)
+                ->orWhere('pilot_number', $request->credential)
+                ->first();
 
-                if ($user &&
-                    Hash::check($request->password, $user->password)) {
-                    return $user;
-                }
-            });
+            if ($user && Hash::check($request->password, $user->password)) {
+                return $user;
+            }
         });
+
+
 
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
