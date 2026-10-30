@@ -20,14 +20,7 @@ export default function LoginPage() {
                 {
                     onSuccess: () => resolve(),
 
-                    onError: (errors) => {
-                        const message =
-                            errors.credential ??
-                            errors.password ??
-                            t.auth.invalidCredentials;
-
-                        reject(new Error(String(message)));
-                    },
+                    onError: () => reject(new Error(String(t.auth.invalidCredentials)))
                 }
             );
         });
