@@ -22,7 +22,7 @@ export default function LoginPage() {
 
                     onError: (errors) => {
                         const message =
-                            errors.username ??
+                            errors.credential ??
                             errors.password ??
                             t.auth.invalidCredentials;
 
