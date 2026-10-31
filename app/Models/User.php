@@ -46,6 +46,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     public function country() : BelongsTo {
-        return $this->belongsTo(Country::class);
+        return $this->belongsTo(Country::class, 'country_code', 'code');
     }
 }

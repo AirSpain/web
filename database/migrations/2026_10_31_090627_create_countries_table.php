@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('countries', function (Blueprint $table) {
-            $table->unsignedSmallInteger('code')->unique()->primary();
+            $table->unsignedSmallInteger('code')->unique();
             $table->string('name');
             $table->timestamps();
         });

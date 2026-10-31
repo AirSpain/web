@@ -9,7 +9,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['code', 'name'])]
 class Country extends Model
 {
+    protected $primaryKey = 'code';
+    public $incrementing = false;
+    protected $keyType = 'int';
     public function users() : HasMany {
-        return $this->hasMany(User::class, 'country_code');
+        return $this->hasMany(User::class, 'country_code', 'code');
     }
 }
