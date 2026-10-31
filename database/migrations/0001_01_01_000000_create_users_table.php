@@ -19,6 +19,10 @@ return new class extends Migration
             $table->string('email')->unique();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
+            $table->string('id_vatsim')->nullable();
+            $table->string('id_ivao')->nullable();
+            $table->string('id_simbrief')->nullable();
+            $table->unsignedSmallInteger('country_code');
             $table->rememberToken();
             $table->timestamps();
         });

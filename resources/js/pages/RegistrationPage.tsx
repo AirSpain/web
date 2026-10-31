@@ -32,14 +32,14 @@ export default function RegistrationPage() {
                 {
                     name: String(data.get("nombre") ?? ""),
                     surname: String(data.get("apellidos") ?? ""),
-                    countryID: String(data.get("countryID") ?? "209"),
+                    country_code: String(data.get("countryID") ?? "209"),
                     email: String(data.get("email_1") ?? ""),
                     password: String(data.get("pass_1") ?? ""),
                     password_confirmation: String(data.get("pass_2") ?? ""),
                     airport: String(data.get("airport") ?? ""),
-                    idvatsim: String(data.get("idvatsim") ?? ""),
-                    idivao: String(data.get("idivao") ?? ""),
-                    idsimbrief: String(data.get("idsimbrief") ?? ""),
+                    id_vatsim: String(data.get("idvatsim") ?? ""),
+                    id_ivao: String(data.get("idivao") ?? ""),
+                    id_simbrief: String(data.get("idsimbrief") ?? ""),
                 },
                 {
                     onSuccess: () => resolve(),

@@ -29,7 +29,12 @@ class CreateNewUser implements CreatesNewUsers
             'surname' => $input['surname'],
             'email' => $input['email'],
             'password' => $input['password'],
-            'pilot_number' => rand(001,999)
+            'pilot_number' => rand(001,999),
+            'country_code' => $input['country_code'],
+            'id_ivao' => $input['id_ivao'],
+            'id_vatsim' => $input['id_vatsim'],
+            'id_simbrief' => $input['id_simbrief'],
+
         ]);
     }
 }
