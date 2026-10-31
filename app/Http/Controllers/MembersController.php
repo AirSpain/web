@@ -12,7 +12,7 @@ class MembersController extends Controller
     public function index() : \Inertia\Response
     {
         return Inertia::render('MembersPage', [
-            'members' => fn () => User::all(),
+            'members' => fn () => User::with("country")->get(),
         ]);
     }
 }
