@@ -33,7 +33,7 @@ function MainPage({children} : {children: ReactNode}) {
                 name: auth.user.name,
                 surname: auth.user.surname,
                 profileLink: {
-                    href: `/profile/${auth.user.id}`
+                    onClick: () => router.get(`/user/profile/${auth.user.id}`)
                 },
                 memberSince:  sinceDate.toLocaleString()
 
