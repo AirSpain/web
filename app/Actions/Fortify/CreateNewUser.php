@@ -24,12 +24,18 @@ class CreateNewUser implements CreatesNewUsers
             'password' => $this->passwordRules(),
         ])->validate();
 
+
+        $used = User::pluck('pilot_number')->all();
+        $pilotNumber = min(array_diff(range(1, count($used) + 1), $used));
+
+
+
         return User::create([
             'name' => $input['name'],
             'surname' => $input['surname'],
             'email' => $input['email'],
             'password' => $input['password'],
-            'pilot_number' => rand(001,999),
+            'pilot_number' => str_pad($pilotNumber, 3, '0', STR_PAD_LEFT),
             'country_code' => $input['country_code'],
             'id_ivao' => $input['id_ivao'],
             'id_vatsim' => $input['id_vatsim'],
