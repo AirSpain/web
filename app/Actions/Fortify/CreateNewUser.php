@@ -40,6 +40,7 @@ class CreateNewUser implements CreatesNewUsers
             'id_ivao' => $input['id_ivao'],
             'id_vatsim' => $input['id_vatsim'],
             'id_simbrief' => $input['id_simbrief'],
+            'nearest_icao' => $input['airport']
 
         ]);
     }

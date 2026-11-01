@@ -7,8 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * @property int         $id
- * @property string      $icao
+ * @property string      $icao           Clave primaria
  * @property string|null $iata
  * @property string      $name
  * @property string|null $city
@@ -29,6 +28,15 @@ class Airport extends Model
     public $timestamps = false;
 
     protected $table = 'airports';
+
+    /**
+     * La clave primaria es el código ICAO (string, no autoincremental).
+     */
+    protected $primaryKey = 'icao';
+
+    public $incrementing = false;
+
+    protected $keyType = 'string';
 
     protected $fillable = [
         'icao',

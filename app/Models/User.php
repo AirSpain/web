@@ -26,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'surname', 'email', 'password', 'pilot_number', 'country_code', 'id_vatsim', 'id_simbrief', 'id_ivao'])]
+#[Fillable(['name', 'surname', 'email', 'password', 'pilot_number', 'country_code', 'id_vatsim', 'id_simbrief', 'id_ivao', 'nearest_icao'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements MustVerifyEmail
 {
@@ -54,5 +54,9 @@ class User extends Authenticatable implements MustVerifyEmail
     }
     public function country() : BelongsTo {
         return $this->belongsTo(Country::class, 'country_code', 'code');
+    }
+
+    public function airport() : BelongsTo {
+        return $this->belongTo(Airport::class, 'icao', 'nearest_icao');
     }
 }

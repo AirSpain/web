@@ -23,6 +23,7 @@ return new class extends Migration
             $table->string('id_ivao')->nullable();
             $table->string('id_simbrief')->nullable();
             $table->unsignedSmallInteger('country_code');
+            $table->string('nearest_icao');
             $table->rememberToken();
             $table->timestamps();
         });
