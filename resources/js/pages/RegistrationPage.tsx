@@ -55,6 +55,12 @@ export default function RegistrationPage({airports} : { airports : string[]}) {
                         if(err.fieldErrors.airport) err.fieldErrors.airport = t.auth.invalidIcao
                         reject(err);
                     },
+                    onFinish: () => {
+                        router.on("error", (event) => {
+                            event.preventDefault()
+                            reject(new Error(t.auth.errors.connectionIssue))
+                        })
+                    }
                 },
             );
         });
