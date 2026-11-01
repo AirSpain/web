@@ -4,6 +4,8 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Exceptions\InvalidAirportIcaoException;
+use App\Models\Airport;
 use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
@@ -29,6 +31,12 @@ class CreateNewUser implements CreatesNewUsers
         $pilotNumber = min(array_diff(range(1, count($used) + 1), $used));
 
 
+        $icao = $input['airport'];
+        $nearestIcaoExists = Airport::exists('nearest_icao', $icao);
+
+        if (!$nearestIcaoExists) {
+            throw new InvalidAirportIcaoException($icao);
+        }
 
         return User::create([
             'name' => $input['name'],
@@ -40,7 +48,7 @@ class CreateNewUser implements CreatesNewUsers
             'id_ivao' => $input['id_ivao'],
             'id_vatsim' => $input['id_vatsim'],
             'id_simbrief' => $input['id_simbrief'],
-            'nearest_icao' => $input['airport']
+            'nearest_icao' => $icao
 
         ]);
     }

@@ -13,6 +13,7 @@ const ERROR_FIELD_MAP: Record<string, string> = {
     idvatsim: "idvatsim",
     idivao: "idivao",
     idsimbrief: "idsimbrief",
+    icao: 'airport'
 };
 
 
@@ -51,6 +52,7 @@ export default function RegistrationPage({airports} : { airports : string[]}) {
 
                         if(err.fieldErrors.email_1) err.fieldErrors.email_1 = t.auth.emailAlreadyExists;
                         if(err.fieldErrors.pass_1) err.fieldErrors.pass_1 = t.auth.invalidPassword
+                        if(err.fieldErrors.airport) err.fieldErrors.airport = t.auth.invalidIcao
                         reject(err);
                     },
                 },
