@@ -23,7 +23,7 @@ const mapErrors = (errors: Record<string, string>) =>
         Object.entries(errors).map(([key, msg]) => [ERROR_FIELD_MAP[key] ?? key, msg]),
     );
 
-export default function RegistrationPage() {
+export default function RegistrationPage({airports} : { airports : string[]}) {
     const { t } = useI18n();
     const handleRegistration = (data: FormData): Promise<void> => {
         return new Promise((resolve, reject) => {
@@ -64,6 +64,7 @@ export default function RegistrationPage() {
         <Register
             handleRegistration={handleRegistration}
             redirectToLogin={redirectToLogin}
+            airportOptions={airports}
         />
     );
 }

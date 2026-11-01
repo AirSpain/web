@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 
+use App\Models\Airport;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;

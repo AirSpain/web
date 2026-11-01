@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
 use App\Mail\VerificationEmail;
+use App\Models\Airport;
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -86,7 +87,9 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn (Request $request) => Inertia::render('RegistrationPage'));
+        Fortify::registerView(fn (Request $request) => Inertia::render('RegistrationPage', [
+            'airports' => Airport::all()->map(fn(Airport $airport) => $airport->icao),
+        ]));
 
     }
 
