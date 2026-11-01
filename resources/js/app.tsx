@@ -7,11 +7,10 @@ import {
     LangProvider,
     SiteLayout,
     DashboardLayout,
-    ApplicationContext, useApplicationContext
+    ApplicationContext, useApplicationContext, AirportsProvider
 } from '@cristian9751/sky-portal-component-library';
 import type { AppLinkProps, UserProps } from '@cristian9751/sky-portal-component-library';
 import { resolveComponent } from '@/lib/LibraryComponentLoader';
-import Inertia from "@/actions/Inertia";
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -23,7 +22,7 @@ const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
 };
 
 function MainPage({children} : {children: ReactNode}) {
-    const {auth } = usePage().props;
+    const {auth, airports } = usePage().props;
     const {setUser, clearUser } = useApplicationContext();
     useEffect(() => {
         if(auth && auth.user ) {
@@ -46,7 +45,11 @@ function MainPage({children} : {children: ReactNode}) {
     }, [auth?.user, setUser, clearUser])
 
 
-    return children;
+    return (
+        <AirportsProvider airports={airports}>
+            {children}
+        </AirportsProvider>
+    )
 }
 
 const PanelLayout = ({ children }: { children: ReactNode }) => (

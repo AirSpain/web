@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Airport;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -37,6 +39,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
+            'airports' => Inertia::once(fn () => Airport::select(['icao'])->get()),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),

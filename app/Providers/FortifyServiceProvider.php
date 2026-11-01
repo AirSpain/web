@@ -87,9 +87,7 @@ class FortifyServiceProvider extends ServiceProvider
             'status' => $request->session()->get('status'),
         ]));
 
-        Fortify::registerView(fn (Request $request) => Inertia::render('RegistrationPage', [
-            'airports' => Airport::all()->map(fn(Airport $airport) => $airport->icao),
-        ]));
+        Fortify::registerView(fn (Request $request) => Inertia::render('RegistrationPage'));
 
     }
 
