@@ -39,7 +39,7 @@ class HandleInertiaRequests extends Middleware
     {
         return [
             ...parent::share($request),
-            'airports' => Inertia::once(fn () => Airport::select(['icao'])->get()->toArray()),
+            'airports' => Inertia::once(  fn () => Airport::query()->pluck('icao')->all()),
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
