@@ -57,6 +57,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     public function airport() : BelongsTo {
-        return $this->belongTo(Airport::class, 'icao', 'nearest_icao');
+        return $this->belongsTo(Airport::class, 'icao', 'nearest_icao');
     }
 }
