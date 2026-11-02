@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Mail\VerificationEmail;
 use App\Models\Airport;
 use App\Models\User;
@@ -42,9 +43,7 @@ class FortifyServiceProvider extends ServiceProvider
             return(new VerificationEmail($notifiable->name, $verificationUrl, $locale)->to($notifiable->email));
         });
 
-        Fortify::verifyEmailView(function() {
-            return Inertia::render('MustVerifyEmail');
-        });
+
     }
 
     /**
@@ -67,6 +66,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::resetUserPasswordsUsing(ResetUserPassword::class);
         Fortify::createUsersUsing(CreateNewUser::class);
+
+        Fortify::updateUserProfileInformationUsing(UpdateUserProfileInformation::class);
     }
 
     /**
@@ -77,18 +78,14 @@ class FortifyServiceProvider extends ServiceProvider
 
         Fortify::loginView(fn (Request $request) => Inertia::render('LoginPage'));
 
-        Fortify::resetPasswordView(fn (Request $request) => Inertia::render('auth/reset-password', [
-            'email' => $request->email,
-            'token' => $request->route('token'),
-            'passwordRules' => Password::defaults()->toPasswordRulesString(),
-        ]));
-
         Fortify::requestPasswordResetLinkView(fn (Request $request) => Inertia::render('auth/forgot-password', [
             'status' => $request->session()->get('status'),
         ]));
 
         Fortify::registerView(fn (Request $request) => Inertia::render('RegistrationPage'));
-
+        Fortify::verifyEmailView(function() {
+            return Inertia::render('MustVerifyEmail');
+        });
     }
 
     /**

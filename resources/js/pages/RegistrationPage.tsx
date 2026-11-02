@@ -24,24 +24,27 @@ const mapErrors = (errors: Record<string, string>) =>
         Object.entries(errors).map(([key, msg]) => [ERROR_FIELD_MAP[key] ?? key, msg]),
     );
 
+export function MapRegistrationFormFiels(data: FormData) {
+    return {
+        name: String(data.get("nombre") ?? ""),
+        surname: String(data.get("apellidos") ?? ""),
+        country_code: String(data.get("countryID") ?? "209"),
+        email: String(data.get("email_1") ?? ""),
+        password: String(data.get("pass_1") ?? ""),
+        password_confirmation: String(data.get("pass_2") ?? ""),
+        airport: String(data.get("airport") ?? ""),
+        id_vatsim: String(data.get("idvatsim") ?? ""),
+        id_ivao: String(data.get("idivao") ?? ""),
+        id_simbrief: String(data.get("idsimbrief") ?? ""),
+    }
+}
 export default function RegistrationPage({airports} : { airports : string[]}) {
     const { t } = useI18n();
     const handleRegistration = (data: FormData): Promise<void> => {
         return new Promise((resolve, reject) => {
             router.post(
                 "/register",
-                {
-                    name: String(data.get("nombre") ?? ""),
-                    surname: String(data.get("apellidos") ?? ""),
-                    country_code: String(data.get("countryID") ?? "209"),
-                    email: String(data.get("email_1") ?? ""),
-                    password: String(data.get("pass_1") ?? ""),
-                    password_confirmation: String(data.get("pass_2") ?? ""),
-                    airport: String(data.get("airport") ?? ""),
-                    id_vatsim: String(data.get("idvatsim") ?? ""),
-                    id_ivao: String(data.get("idivao") ?? ""),
-                    id_simbrief: String(data.get("idsimbrief") ?? ""),
-                },
+                MapRegistrationFormFiels(data),
                 {
                     onSuccess: () => resolve(),
                     onError: (errors) => {
@@ -56,8 +59,7 @@ export default function RegistrationPage({airports} : { airports : string[]}) {
                         reject(err);
                     },
                     onFinish: () => {
-                        router.on("error", (event) => {
-                            event.preventDefault()
+                        router.on("error", () => {
                             reject(new Error(t.auth.errors.connectionIssue))
                         })
                     }

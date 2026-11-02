@@ -30,6 +30,7 @@ function MainPage({children} : {children: ReactNode}) {
             const userData : UserProps = {
                 role: `user`,
                 name: auth.user.name,
+                email: auth.user.email,
                 surname: auth.user.surname,
                 profileLink: {
                     onClick: () => router.get(`dashboard/profile`)

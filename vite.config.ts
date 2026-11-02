@@ -39,6 +39,12 @@ export default defineConfig({
             ],
         },
     },
+    resolve: {
+        // La libreria esta enlazada (junction) a otro proyecto con su propio
+        // node_modules/react; sin dedupe el build incluye dos copias de React
+        // y los hooks fallan con "Cannot read properties of null".
+        dedupe: ['react', 'react-dom'],
+    },
     lint: {
         ignorePatterns: [
             'vendor/**',
