@@ -3,6 +3,7 @@ import {ComponentType, ReactNode, useEffect} from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
+import { route } from "ziggy-js"
 import {
     LangProvider,
     SiteLayout,
@@ -16,9 +17,10 @@ const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
 const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
     if(to == "/") {
-        return <Link href={"/"} {...props}/>
+        return <Link href={route("home")} {...props}/>
     }
-    return <Link href={to.split("/")[1]} {...props} />
+    return <Link href={route(to.split("/")[1])} {...props} />
+
 };
 
 function MainPage({children} : {children: ReactNode}) {
