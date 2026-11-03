@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\AccessToken;
 use App\View\Components\BaseEmail;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Blade;
@@ -9,6 +10,7 @@ use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Sanctum\Sanctum;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
 
-        Blade::component('mail.base', BaseEmail::class);
+        Sanctum::usePersonalAccessTokenModel(AccessToken::class);
     }
 
     /**
