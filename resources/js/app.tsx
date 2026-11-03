@@ -19,7 +19,10 @@ const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
     if(to == "/") {
         return <Link href={route("home")} {...props}/>
     }
-    return <Link href={route(to.split("/")[1])} {...props} />
+
+
+    let routeName : string  = to.replace(/^\/+|\/+$/g, "").replaceAll("/", ".")
+    return <Link href={route(routeName)} {...props} />
 
 };
 
