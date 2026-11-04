@@ -43,7 +43,7 @@ class UserController extends Controller
 
 
         if (!$result instanceof User) {
-           return response()->json($result)->original ?? abort(401);
+            abort(401);
 
         }
         $token = $result->createToken($request->input("device_name", "api"))->plainTextToken;

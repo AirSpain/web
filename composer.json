@@ -18,7 +18,8 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "tightenco/ziggy": "^2.6"
+        "tightenco/ziggy": "^2.6",
+        "ext-openssl": "*"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",
