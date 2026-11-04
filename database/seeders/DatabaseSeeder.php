@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
@@ -22,7 +23,8 @@ class DatabaseSeeder extends Seeder
             'surname' => 'User',
             'pilot_number' =>  str_pad(225, 3, '0', STR_PAD_LEFT),
             'email' => 'test@example.com',
-            'country_code' => 1
+            'country_code' => 1,
+            'password' => Hash::make('12345678'),
         ]);
     }
 }

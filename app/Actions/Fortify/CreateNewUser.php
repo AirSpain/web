@@ -29,8 +29,6 @@ class CreateNewUser implements CreatesNewUsers
 
 
         $used = User::pluck('pilot_number')->all();
-        $pilotNumber = min(array_diff(range(1, count($used) + 1), $used));
-
 
         $icao = $input['airport'];
         $nearestIcaoExists = Airport::exists('nearest_icao', $icao);
