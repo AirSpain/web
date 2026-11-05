@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -60,5 +61,9 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public function airport() : BelongsTo {
         return $this->belongsTo(Airport::class, 'icao', 'nearest_icao');
+    }
+
+    public function airlines() : BelongsToMany {
+        return $this->belongsToMany(Airline::class);
     }
 }

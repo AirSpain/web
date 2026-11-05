@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Airline;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
@@ -12,6 +13,12 @@ class AirlineSeeder extends Seeder
      */
     public function run(): void
     {
-        //
+        Airline::factory()->create([
+            'name' => 'Airspain',
+            'description' => '',
+            'callsign' => 'XSN',
+            'money' => '200000000000',
+            'currency' => 'EUR'
+        ]);
     }
 }

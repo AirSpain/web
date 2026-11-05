@@ -16,6 +16,8 @@ return new class extends Migration
             $table->string('name')->unique();
             $table->string('description');
             $table->string('callsign')->unique();
+            $table->float('money');
+            $table->string('currency');
             $table->timestamps();
         });
     }
