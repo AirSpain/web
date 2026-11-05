@@ -10,6 +10,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.4",
+        "ext-openssl": "*",
         "fedeisas/laravel-mail-css-inliner": "^6.0",
         "inertiajs/inertia-laravel": "^3.0",
         "laravel/chisel": "^0.1.0",
@@ -18,8 +19,9 @@
         "laravel/sanctum": "^4.0",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
-        "tightenco/ziggy": "^2.6",
-        "ext-openssl": "*"
+        "predis/predis": "^3.7",
+        "scabarcas/laravel-permissions-redis": "^4.2",
+        "tightenco/ziggy": "^2.6"
     },
     "require-dev": {
         "fakerphp/faker": "^1.24",

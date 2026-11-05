@@ -18,4 +18,8 @@ enum Permissions : string
 
     case MANAGE_USERS_PERMISSIONS = 'manage.users.permissions';
 
+    case MANAGE_ROUTES_CREATE = 'manage.routes.create';
+
+    case MANAGE_ROUTES_EDIT = 'manage.routes.edit';
+    case MANAGE_ROUTES_DELETE = 'manage.routes.delete';
 }

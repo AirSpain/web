@@ -14,6 +14,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
+use Scabarcas\LaravelPermissionsRedis\Traits\HasRedisPermissions;
 
 /**
  * @property int $id
@@ -34,7 +35,7 @@ class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     /** @use HasApiTokens */
-    use HasFactory, Notifiable, HasApiTokens;
+    use HasFactory, Notifiable, HasApiTokens, HasRedisPermissions;
 
     /**
      * Get the attributes that should be cast.
