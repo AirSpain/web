@@ -43,6 +43,7 @@ class AircraftType extends Model
         'first_flight_year',
         'is_freighter',
         'is_active',
+        'price'
     ];
 
     protected $casts = [

@@ -49,6 +49,7 @@ return new class extends Migration
             // Otros
             $table->unsignedSmallInteger('first_flight_year')->nullable();
             $table->boolean('is_active')->default(true);
+            $table->float('price');
 
             $table->timestamps();
 

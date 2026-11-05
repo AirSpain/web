@@ -144,6 +144,7 @@ class AircraftTypeSeeder extends Seeder
         ?int $firstFlight,
         bool $freighter = false,
         string $engineType = AircraftType::ENGINE_TURBOFAN,
+        float $price = 0.0
     ): array {
         return [
             'manufacturer' => $manufacturer,
@@ -171,6 +172,7 @@ class AircraftTypeSeeder extends Seeder
             'first_flight_year' => $firstFlight,
             'is_freighter' => $freighter,
             'is_active' => true,
+            'price' => $price,
         ];
     }
 }
