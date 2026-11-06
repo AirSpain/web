@@ -1,0 +1,40 @@
+<?php
+
+namespace App\repository\impl;
+
+use App\Models\Aircraft;
+use App\Models\AircraftType;
+use App\Models\Airline;
+use App\repository\interface\IAircraftRepository;
+
+class AircraftRepository implements IAircraftRepository
+{
+    public function getAircraftByAirline(string $airlineId): array
+    {
+        $airline = Airline::where('id', $airlineId)->firstOrFail();
+
+        return Aircraft::where('airline_id', $airline->id)->get()->toArray();
+
+    }
+
+    public function getAircraftByRegistration(string $registration): Aircraft
+    {
+        return Aircraft::where('registration', $registration)->firstOrFail();
+    }
+
+    public function getAircraftById(int $aircraftId): Aircraft
+    {
+        return Airline::where('id', $aircraftId)->firstOrFail();
+    }
+
+    public function saveAircraft(Aircraft $aircraft): void
+    {
+        $aircraft->saveOrFail();
+    }
+
+
+    public function findAircraftOnAirline(int $aircraftId, int $airlineId): Aircraft
+    {
+        return Aircraft::where('id', $aircraftId)->andWhere('airline_id', $airlineId)->firstOrFail();
+    }
+}

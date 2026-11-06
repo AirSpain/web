@@ -1,4 +1,10 @@
 <?php
+
+use App\Http\Controllers\AircraftController;
 use Illuminate\Support\Facades\Route;
 Route::inertia('/', 'DashboardMain')->name("index");
 Route::inertia('/profile', 'DashboardProfilePage');
+Route::get('/admin/aircraft', [AircraftController::class, 'showAircraftEditPage'])
+    ->name('administration.aircrafts');
+
+Route::inertia('/admin/airline', 'DashboardAirlinesAdministration')->name("administration.airlines");

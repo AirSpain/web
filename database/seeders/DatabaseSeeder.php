@@ -2,8 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\enum\Permissions;
 use App\Models\User;
-use App\Permissions;
 use App\service\interface\IPermissionService;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;

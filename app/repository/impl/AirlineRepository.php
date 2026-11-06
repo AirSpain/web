@@ -1,0 +1,38 @@
+<?php
+
+namespace App\repository\impl;
+
+use App\Models\Airline;
+use App\repository\interface\IAirlineRepository;
+
+class AirlineRepository implements IAirlineRepository
+{
+    public function getAllAirlines(): array
+    {
+        return Airline::all()->toArray();
+    }
+
+    public function getAirlineById(int $airlineId): Airline
+    {
+        return Airline::where('id', $airlineId)->firstOrFail();
+    }
+
+    public function saveAirline(Airline $airline): void
+    {
+        $airline->saveOrIgnore();
+    }
+
+    public function updateAirlineMoney(Airline $airline, float $amount): void
+    {
+        $airline->updateOrFail(['amount' => $amount]);
+    }
+
+    public function findByCallsign(string $callsign): Airline
+    {
+        return Airline::where('callsign', $callsign)->firstOrFail();
+    }
+
+    public function findByCallsigns(array $callsigns): array {
+        return Airline::whereIn('callsign', $callsigns)->get()->toArray();
+    }
+}

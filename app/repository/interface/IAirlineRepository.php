@@ -1,0 +1,20 @@
+<?php
+
+namespace App\repository\interface;
+
+use App\Models\Airline;
+
+interface  IAirlineRepository
+{
+    public function getAllAirlines(): array;
+
+    public function getAirlineById(int $airlineId): Airline;
+
+    public function saveAirline(Airline $airline): void;
+
+    public function updateAirlineMoney(Airline $airline, float $amount): void;
+
+    public function findByCallsign(string $callsign) : Airline;
+
+    public function findByCallsigns(array $callsigns): array;
+}

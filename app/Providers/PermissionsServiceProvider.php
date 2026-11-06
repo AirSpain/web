@@ -2,25 +2,29 @@
 
 namespace App\Providers;
 
+use App\enum\Permissions;
 use App\service\impl\PermissionService;
 use App\service\interface\IPermissionService;
+use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class PermissionsServiceProvider extends ServiceProvider
 {
-    /**
-     * Register services.
-     */
     public function register(): void
     {
         $this->app->singleton(IPermissionService::class, PermissionService::class);
     }
 
-    /**
-     * Bootstrap services.
-     */
     public function boot(): void
     {
-      //
+        foreach (Permissions::cases() as $permission) {
+            Gate::define(
+                $permission->value,
+                fn (Authenticatable $user, string $scope = '*') => $this->app
+                    ->make(IPermissionService::class)
+                    ->checkPermission($permission, $user, $scope)
+            );
+        }
     }
 }

@@ -11,24 +11,22 @@ use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
         web: __DIR__.'/../routes/web.php',
         api: __DIR__.'/../routes/api.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        then:
-            function() {
-                Route::middleware(['web', 'auth', 'verified'])
-                    ->prefix('dashboard')
-                    ->name('dashboard.')
-                    ->group(base_path('routes/dashboard.php'));
-            }
+        then: function () {
+            Route::middleware(['web', 'auth', 'verified'])
+                ->prefix('dashboard')
+                ->name('dashboard.')
+                ->group(base_path('routes/dashboard.php'));
+        }
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'installation.signed' =>VerifyInstallationSignature::class
+            'installation.signed' => VerifyInstallationSignature::class,
         ]);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 
@@ -43,7 +41,7 @@ return Application::configure(basePath: dirname(__DIR__))
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
 
-        $exceptions->renderable(function (CustomException $e ) {
+        $exceptions->renderable(function (CustomException $e) {
             throw ValidationException::withMessages([$e->getFields()]);
         });
     })->create();
