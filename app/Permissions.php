@@ -22,4 +22,8 @@ enum Permissions : string
 
     case MANAGE_ROUTES_EDIT = 'manage.routes.edit';
     case MANAGE_ROUTES_DELETE = 'manage.routes.delete';
+
+    case EDIT_WEBPAGE_IMAGES = 'edit.webpage.images';
+
+    case EDIT_WEBPAGE_RULES = 'edit.webpage.rules';
 }

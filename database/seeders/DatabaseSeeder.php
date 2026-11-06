@@ -23,7 +23,7 @@ class DatabaseSeeder extends Seeder
         $user = User::factory()->create([
             'name' => 'Test',
             'surname' => 'User',
-            'pilot_number' =>  str_pad(225, 3, '0', STR_PAD_LEFT),
+            'pilot_number' =>  str_pad(001, 3, '0', STR_PAD_LEFT),
             'email' => 'test@example.com',
             'country_code' => 1,
             'password' => Hash::make('12345678'),

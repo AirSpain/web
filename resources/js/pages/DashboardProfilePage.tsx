@@ -3,8 +3,7 @@ import { router } from "@inertiajs/react";
 import { DashboardProfile, useI18n,  } from "@cristian9751/sky-portal-component-library";
 import { MapRegistrationFormFiels} from "@/pages/RegistrationPage";
 
-const ERROR_BAG = "updateProfileInformation";
-
+const PROFILE_ERROR_BAG = "updateProfileInformation";
 
 
 export default function DashboardProfilePage() {
@@ -13,7 +12,7 @@ export default function DashboardProfilePage() {
     const put = (url: string, data: Record<string, any>): Promise<void> =>
         new Promise((resolve, reject) => {
             router.put(url, data, {
-                errorBag: ERROR_BAG,
+                errorBag: PROFILE_ERROR_BAG,
                 preserveScroll: true,
                 onSuccess: () => resolve(),
                 onError: (errors) => {
@@ -23,10 +22,23 @@ export default function DashboardProfilePage() {
             });
         });
 
-    const handleSubmit = async (data: FormData): Promise<void> => {
+    const handleUpdateSubmit = async (data: FormData): Promise<void> => {
         const values = MapRegistrationFormFiels(data);
         await put("/user/profile-information", values);
     };
 
-    return <DashboardProfile handleUpdateProfile={handleSubmit} />;
+    const handlePasswordChangeSubmit = async (data : FormData) : Promise<void> => {
+        const values = {
+            current_password: String(data.get("oldPassword")) ?? "",
+            password: String(data.get("newPassword")) ?? ""
+
+        }
+        await put("/user/password", {
+            ...values,
+            error_bag: PROFILE_ERROR_BAG,
+            password_confirmation: values.password
+        })
+    }
+
+    return <DashboardProfile handleUpdateProfile={handleUpdateSubmit} handleChangePassword={handlePasswordChangeSubmit} />;
 }
