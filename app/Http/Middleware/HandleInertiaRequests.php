@@ -50,7 +50,7 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user()
             ],
-            'permissions' => $this->permissionService->getPermissionsNames($request->user()),
+            'permissions' => $request->user() ?  $this->permissionService->getPermissionsNames($request->user()) : [],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }
