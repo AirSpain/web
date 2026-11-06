@@ -28,7 +28,6 @@ const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
 
 function MainPage({children} : {children: ReactNode}) {
     const {auth, airports, permissions } = usePage().props;
-    console.log(permissions)
     const {setUser, clearUser } = useApplicationContext();
     useEffect(() => {
         if(auth && auth.user ) {
