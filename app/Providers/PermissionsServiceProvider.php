@@ -2,10 +2,8 @@
 
 namespace App\Providers;
 
-use App\Models\User;
-use App\Permissions;
+use App\service\impl\PermissionService;
 use App\service\interface\IPermissionService;
-use App\service\PermissionService;
 use Illuminate\Support\ServiceProvider;
 
 class PermissionsServiceProvider extends ServiceProvider

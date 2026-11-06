@@ -3,6 +3,7 @@
 namespace App\Http\Middleware;
 
 use App\Models\Airport;
+use App\service\interface\IPermissionService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Middleware;
@@ -17,6 +18,11 @@ class HandleInertiaRequests extends Middleware
      * @var string
      */
     protected $rootView = 'app';
+
+    private $permissionService;
+    public function __construct(IPermissionService $permission) {
+        $this->permissionService = $permission;
+    }
 
     /**
      * Determines the current asset version.
@@ -42,8 +48,9 @@ class HandleInertiaRequests extends Middleware
             'airports' => Inertia::once(  fn () => Airport::query()->pluck('icao')->all()),
             'name' => config('app.name'),
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()
             ],
+            'permissions' => $this->permissionService->getPermissionsNames($request->user()),
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];
     }

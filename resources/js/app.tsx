@@ -27,13 +27,14 @@ const InertiaLink: ComponentType<AppLinkProps> = ({ to, ...props }) => {
 };
 
 function MainPage({children} : {children: ReactNode}) {
-    const {auth, airports } = usePage().props;
+    const {auth, airports, permissions } = usePage().props;
+    console.log(permissions)
     const {setUser, clearUser } = useApplicationContext();
     useEffect(() => {
         if(auth && auth.user ) {
             let sinceDate = new Date(auth.user.created_at)
             const userData : UserProps = {
-                role: `user`,
+                permissions: permissions,
                 name: auth.user.name,
                 email: auth.user.email,
                 surname: auth.user.surname,

@@ -9,6 +9,8 @@ interface IPermissionService
 {
     public function getPermissions(Authenticatable $authenticatable ) : array;
 
+    public function getPermissionsNames(Authenticatable $authenticatable ) : array;
+
     public function checkPermission(Permissions $permission, Authenticatable $user, string $requiredScope) : bool;
 
     public function givePermissionToUser(Permissions $permission, Authenticatable $user, string $scope = "*") : void;

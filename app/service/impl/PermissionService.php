@@ -1,8 +1,7 @@
 <?php
 
-namespace App\service;
+namespace App\service\impl;
 
-use _PHPStan_96c559d53\Nette\Neon\Exception;
 use App\Models\User;
 use App\Permissions;
 use App\service\interface\IPermissionService;
@@ -12,7 +11,11 @@ use Scabarcas\LaravelPermissionsRedis\Models\Permission;
 class PermissionService implements IPermissionService
 {
     public function getPermissions(User | Authenticatable $user) : array {
-        return $user->getAllPermissions() ?? [];
+        return collect($user->getAllPermissions())->all() ?? [];
+    }
+
+    public function getPermissionsNames(User | Authenticatable $user) : array {
+        return collect($user->getPermissionNames())->all() ?? [];
     }
 
 
