@@ -33,7 +33,14 @@ export default function DashboardAircraftsAdministrationPage(props : Props) {
                 })
             })
         }}
-        onSellAircraft={(id : string ) => {}}
+        onSellAircraft={(id : string ) => {
+            return new Promise<void>((resolve, reject) => {
+                router.post(`/dashboard/aircrafts/delete`, {'aircraftId': id}, {
+                    onSuccess: () => resolve(),
+                    onError: (errors) => reject(errors)
+                })
+            })
+        }}
     >
 
     </DashboardAircraftsAdministration>

@@ -12,3 +12,4 @@ Route::inertia('/admin/airline', 'DashboardAirlinesAdministration')->name("admin
 Route::get('/aircrafts/get', [AircraftController::class, 'indexAircrafts'])->name('aircraft.index-aircrafts');
 
 Route::post('/aircrafts/save', [AircraftController::class, 'saveAircraft'])->name("aircraft.save");
+Route::post('/aircrafts/delete', [AircraftController::class, 'deleteAircraft'])->name("aircraft.delete");

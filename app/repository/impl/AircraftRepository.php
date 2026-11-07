@@ -23,7 +23,7 @@ class AircraftRepository implements IAircraftRepository
 
     public function getAircraftById(int $aircraftId): Aircraft
     {
-        return Airline::where('id', $aircraftId)->firstOrFail();
+        return Aircraft::where('id', $aircraftId)->first();
     }
 
     public function saveAircraft(Aircraft $aircraft): void
@@ -39,5 +39,9 @@ class AircraftRepository implements IAircraftRepository
     public function findAircraftByName(string $aircraftName): Aircraft | null
     {
         return Aircraft::where('name', $aircraftName)->first();
+    }
+
+    public function removeAircraftById(int $aircraftId): void {
+        Aircraft::where('id', $aircraftId)->firstOrFail()->delete();
     }
 }

@@ -63,16 +63,26 @@ class AircraftController extends Controller
     {
         $this->hasRequiredScopes($request);
         $request->validate([
-            'aircraftTypeId' => ['required'],
-            'airlineId' => ['required'],
-            'registration' => ['required'],
+            'aircraftTypeId' => ['required', 'numeric'],
+            'airlineId' => ['required', 'numeric'],
+            'registration' => ['required', 'string'],
+            'name' => ['sometimes', 'string'],
         ]);
         $this->aircraftTradingService->buyAircraft(
             $request->aircraftTypeId,
             $request->airlineId,
             $request->registration,
+            $request->name,
         );
 
         return back();
+    }
+
+    public function deleteAircraft(Request $request) {
+        $this->hasRequiredScopes($request);
+        $request->validate([
+           'aircraftId' => ['required'],
+        ]);
+        $this->aircraftTradingService->sellAircraft($request->aircraftId);
     }
 }

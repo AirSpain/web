@@ -10,7 +10,6 @@ use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAircraftTypeRepository;
 use App\repository\interface\IAirlineRepository;
 use App\service\interface\IAircraftTradingService;
-use App\service\interface\IMoneyConversionService;
 use Illuminate\Support\Facades\DB;
 
 class AircraftTradingService implements IAircraftTradingService
@@ -19,26 +18,23 @@ class AircraftTradingService implements IAircraftTradingService
 
     private IAircraftRepository $aircraftRepository;
 
-    private IMoneyConversionService $moneyConversionService;
 
     public function __construct(IAirlineRepository $airlineRepository,
         IAircraftRepository $aircraftRepository,
-        IMoneyConversionService $moneyConversionService,
         IAircraftTypeRepository $aircraftTypeRepository
     ) {
         $this->airlineRepository = $airlineRepository;
         $this->aircraftRepository = $aircraftRepository;
-        $this->moneyConversionService = $moneyConversionService;
         $this->aircraftTypeRepository = $aircraftTypeRepository;
     }
 
-    public function sellAircraft(int $aircraftId, int $airlineId): void
+    public function sellAircraft(int $aircraftId): void
     {
-        DB::transaction(function () use ($aircraftId, $airlineId) {
-            $aircraft = $this->aircraftRepository->findAircraftOnAirline($aircraftId, $airlineId);
+        DB::transaction(function () use ($aircraftId) {
+            $aircraft = $this->aircraftRepository->getAircraftById($aircraftId);
             $price = $aircraft->AircraftType()->first()->price;
-
-            $airline = $this->airlineRepository->getAirlineById($airlineId);
+            $airline = $aircraft->airline()->firstOrFail();
+            $this->aircraftRepository->removeAircraftById($aircraft->id);
             $this->airlineRepository->updateAirlineMoney($airline, $airline->money + $price);
         });
 
@@ -57,14 +53,11 @@ class AircraftTradingService implements IAircraftTradingService
         DB::transaction(function () use ($aircraftTypeId, $airlineId, $registration, $aircraftName) {
             $aircraftType = $this->aircraftTypeRepository->findAircraftTypeById($aircraftTypeId);
             $airline = $this->airlineRepository->getAirlineById($airlineId);
-            $price = $aircraftType->price > 0 ? $airline->currency == Currency::US_DOLLAR->value
-                ? $aircraftType->price
-                : $this->moneyConversionService->convertFromUSD($airline->currency, $aircraftType->price) : 0;
-            if ($airline->money < $price && $airline->money >= 0) {
-                throw new NotEnoughMoney($price);
+            if ($airline->money < $aircraftType->price && $airline->money >= 0) {
+                throw new NotEnoughMoney($aircraftType->price);
             }
 
-            $this->airlineRepository->updateAirlineMoney($airline, $airline->money - $price);
+            $this->airlineRepository->updateAirlineMoney($airline, $airline->money - $aircraftType->price);
 
             $this->aircraftRepository->saveAircraft(new Aircraft([
                 'aircraft_type_id' => $aircraftTypeId,
