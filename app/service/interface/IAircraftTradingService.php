@@ -9,5 +9,5 @@ interface IAircraftTradingService
 {
     public function sellAircraft(int $aircraftId, int $airlineId): void;
 
-    public function buyAircraft(int $aircraftTypeId, int $airlineId, string $registration ): void;
+    public function buyAircraft(int $aircraftTypeId, int $airlineId, string $registration, string $aircraftName ): void;
 }

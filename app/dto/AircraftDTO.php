@@ -6,19 +6,19 @@ use App\Models\Aircraft;
 
 class AircraftDTO
 {
-    public string $id;
+    public int $id;
 
-    public string $airlineId;
+    public int $airlineId;
 
-    public string $aircraftTypeId;
+    public int $aircraftTypeId;
 
     public string $registration;
 
     public function __construct(Aircraft $aircraft)
     {
-        $this->id = (string) $aircraft->id;
-        $this->airlineId = (string) $aircraft->airline_id;
-        $this->aircraftTypeId = (string) $aircraft->aircraft_type_id;
+        $this->id = $aircraft->id;
+        $this->airlineId = $aircraft->airline_id;
+        $this->aircraftTypeId = $aircraft->aircraft_type_id;
         $this->registration = $aircraft->registration;
     }
 
@@ -36,9 +36,9 @@ class AircraftDTO
     {
         $aircraft = new Aircraft;
         $aircraft->forceFill([
-            'id' => (int) $this->id,
-            'airline_id' => (int) $this->airlineId,
-            'aircraft_type_id' => (int) $this->aircraftTypeId,
+            'id' => $this->id,
+            'airline_id' => $this->airlineId,
+            'aircraft_type_id' => $this->aircraftTypeId,
             'registration' => $this->registration,
         ]);
 

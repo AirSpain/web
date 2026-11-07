@@ -1,26 +1,38 @@
 import {
     AircraftInput,
     type AircraftsAdministrationProps,
-    DashboardAircraftsAdministration
+    DashboardAircraftsAdministration, useI18n
 } from "@cristian9751/sky-portal-component-library";
 import {router} from "@inertiajs/react";
 
 type Props = Pick<AircraftsAdministrationProps, "airlines" | "aircraftTypes" | "aircrafts">;
 
-
+export function mapError(errors : Object, t : any) {
+    if(Object.keys(errors)[0] == "registration") return new Error(t.dashboard.admin.registrationExists)
+}
 export default function DashboardAircraftsAdministrationPage(props : Props) {
+    const { t } = useI18n();
     const getAircrafts = () =>
         new Promise((resolve, reject) => {
             router.reload({
                 only: ["aircrafts"],
                 onSuccess: (page) => resolve((page.props.aircrafts ?? [])),
-                onError: (errors) => reject(errors)
+                onError: (errors) => {
+                    reject(new Error(Object.values(errors).join(" ")))
+                }
             });
         });
     return <DashboardAircraftsAdministration
         {...props}
         getAircrafts={getAircrafts}
-        onBuyAircraft={(aircraft: AircraftInput) => {}}
+        onBuyAircraft={(aircraft: AircraftInput) => {
+            return new Promise<void>((resolve, reject) => {
+                router.post(`/dashboard/aircrafts/save`, aircraft, {
+                    onSuccess: () => resolve(),
+                    onError: (errors) => reject(mapError(errors, t))
+                })
+            })
+        }}
         onSellAircraft={(id : string ) => {}}
     >
 

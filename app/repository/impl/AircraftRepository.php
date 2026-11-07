@@ -3,7 +3,6 @@
 namespace App\repository\impl;
 
 use App\Models\Aircraft;
-use App\Models\AircraftType;
 use App\Models\Airline;
 use App\repository\interface\IAircraftRepository;
 
@@ -19,7 +18,7 @@ class AircraftRepository implements IAircraftRepository
 
     public function getAircraftByRegistration(string $registration): Aircraft
     {
-        return Aircraft::where('registration', $registration)->firstOrFail();
+        return Aircraft::where('registration', $registration)->first();
     }
 
     public function getAircraftById(int $aircraftId): Aircraft
@@ -32,9 +31,13 @@ class AircraftRepository implements IAircraftRepository
         $aircraft->saveOrFail();
     }
 
-
     public function findAircraftOnAirline(int $aircraftId, int $airlineId): Aircraft
     {
         return Aircraft::where('id', $aircraftId)->andWhere('airline_id', $airlineId)->firstOrFail();
+    }
+
+    public function findAircraftByName(string $aircraftName): Aircraft
+    {
+        return Aircraft::where('name', $aircraftName)->first();
     }
 }

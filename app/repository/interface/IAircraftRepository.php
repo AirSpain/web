@@ -18,5 +18,5 @@ interface IAircraftRepository
 
     public function findAircraftOnAirline(int $aircraftId, int $airlineId) : Aircraft;
 
-
+    public function findAircraftByName(string $aircraftName) : Aircraft;
 }

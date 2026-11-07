@@ -16,6 +16,8 @@ return new class extends Migration
             $table->timestamps();
             $table->integer('airline_id');
             $table->integer('aircraft_type_id');
+            $table->string('name')->nullable();
+            $table->string('registration')->unique();
         });
     }
 

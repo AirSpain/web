@@ -42,6 +42,8 @@ return Application::configure(basePath: dirname(__DIR__))
         );
 
         $exceptions->renderable(function (CustomException $e) {
-            throw ValidationException::withMessages([$e->getFields()]);
+            throw ValidationException::withMessages(
+                array_map(fn () => $e->getMessage(), $e->getFields())
+            );
         });
     })->create();

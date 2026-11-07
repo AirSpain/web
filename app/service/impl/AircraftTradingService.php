@@ -3,6 +3,7 @@
 namespace App\service\impl;
 
 use App\enum\Currency;
+use App\Exceptions\AlreadyExistsException;
 use App\Exceptions\NotEnoughMoney;
 use App\Models\Aircraft;
 use App\repository\interface\IAircraftRepository;
@@ -10,6 +11,7 @@ use App\repository\interface\IAircraftTypeRepository;
 use App\repository\interface\IAirlineRepository;
 use App\service\interface\IAircraftTradingService;
 use App\service\interface\IMoneyConversionService;
+use Illuminate\Support\Facades\DB;
 
 class AircraftTradingService implements IAircraftTradingService
 {
@@ -32,35 +34,45 @@ class AircraftTradingService implements IAircraftTradingService
 
     public function sellAircraft(int $aircraftId, int $airlineId): void
     {
-        $aircraft = $this->aircraftRepository->findAircraftOnAirline($aircraftId, $airlineId);
-        $price = $aircraft->AircraftType()->first()->price;
+        DB::transaction(function () use ($aircraftId, $airlineId) {
+            $aircraft = $this->aircraftRepository->findAircraftOnAirline($aircraftId, $airlineId);
+            $price = $aircraft->AircraftType()->first()->price;
 
-        $airline = $this->airlineRepository->getAirlineById($airlineId);
-        $this->airlineRepository->updateAirlineMoney($airline, $airline->money + $price);
-
+            $airline = $this->airlineRepository->getAirlineById($airlineId);
+            $this->airlineRepository->updateAirlineMoney($airline, $airline->money + $price);
+        });
 
     }
 
-    public function buyAircraft(int $aircraftTypeId, int $airlineId, string $registration): void
+    public function buyAircraft(int $aircraftTypeId, int $airlineId, string $registration, ?string $aircraftName = null): void
     {
-        $aircraftType = $this->aircraftTypeRepository->findAircraftTypeById($aircraftTypeId);
-        $airline = $this->airlineRepository->getAirlineById($airlineId);
-
-        if ($aircraftType->price > 0) {
-            $price = $airline->currency == Currency::US_DOLLAR->value
-                ? $aircraftType->price
-                : $this->moneyConversionService->convertFromUSD($airline->currency, $aircraftType->price);
-
-            if ($airline->money < $price) {
-                throw new NotEnoughMoney($price);
-            }
+        if ($this->aircraftRepository->getAircraftByRegistration($registration) !== null) {
+            throw new AlreadyExistsException('Aircraft', ['registration' => $registration]);
         }
 
-        $this->aircraftRepository->saveAircraft(new Aircraft([
-            'aircraft_type_id' => $aircraftTypeId,
-            'airline_id' => $airlineId,
-            'registration' => $registration,
-        ]));
+        if (!is_null($aircraftName) && $this->aircraftRepository->findAircraftByName($aircraftName) !== null) {
+            throw new AlreadyExistsException('Aircraft', ['name' => $aircraftName]);
+        }
+
+        DB::transaction(function () use ($aircraftTypeId, $airlineId, $registration, $aircraftName) {
+            $aircraftType = $this->aircraftTypeRepository->findAircraftTypeById($aircraftTypeId);
+            $airline = $this->airlineRepository->getAirlineById($airlineId);
+            $price = $aircraftType->price > 0 ? $airline->currency == Currency::US_DOLLAR->value
+                ? $aircraftType->price
+                : $this->moneyConversionService->convertFromUSD($airline->currency, $aircraftType->price) : 0;
+            if ($airline->money < $price && $airline->money >= 0) {
+                throw new NotEnoughMoney($price);
+            }
+
+            $this->airlineRepository->updateAirlineMoney($airline, $airline->money - $price);
+
+            $this->aircraftRepository->saveAircraft(new Aircraft([
+                'aircraft_type_id' => $aircraftTypeId,
+                'airline_id' => $airlineId,
+                'registration' => $registration,
+                'name' => $aircraftName,
+            ]));
+        });
 
     }
 }

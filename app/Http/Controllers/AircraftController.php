@@ -6,6 +6,7 @@ use App\dto\AircraftDTO;
 use App\dto\AircraftTypeDTO;
 use App\enum\Permissions;
 use App\repository\interface\IAircraftTypeRepository;
+use App\service\interface\IAircraftTradingService;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
 use Illuminate\Http\Request;
@@ -20,14 +21,18 @@ class AircraftController extends Controller
 
     private IAirlineService $airlineService;
 
+    private IAircraftTradingService $aircraftTradingService;
+
     public function __construct(
         IPermissionService $permissionService,
         IAircraftTypeRepository $aircraftTypeRepository,
-        IAirlineService $airlineService
+        IAirlineService $airlineService,
+        IAircraftTradingService $aircraftTradingService
     ) {
         $this->permissionService = $permissionService;
         $this->aircraftTypeRepository = $aircraftTypeRepository;
         $this->airlineService = $airlineService;
+        $this->aircraftTradingService = $aircraftTradingService;
 
     }
 
@@ -52,5 +57,22 @@ class AircraftController extends Controller
                 fn () => AircraftDTO::convertEntityListToDtoList($this->airlineService->getAircraftByAirlinesScopes($accesibleScopes))
             ),
         ]);
+    }
+
+    public function saveAircraft(Request $request)
+    {
+        $this->hasRequiredScopes($request);
+        $request->validate([
+            'aircraftTypeId' => ['required'],
+            'airlineId' => ['required'],
+            'registration' => ['required'],
+        ]);
+        $this->aircraftTradingService->buyAircraft(
+            $request->aircraftTypeId,
+            $request->airlineId,
+            $request->registration,
+        );
+
+        return back();
     }
 }
