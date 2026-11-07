@@ -16,7 +16,7 @@ class AircraftRepository implements IAircraftRepository
 
     }
 
-    public function getAircraftByRegistration(string $registration): Aircraft
+    public function getAircraftByRegistration(string $registration): Aircraft |null
     {
         return Aircraft::where('registration', $registration)->first();
     }
@@ -36,7 +36,7 @@ class AircraftRepository implements IAircraftRepository
         return Aircraft::where('id', $aircraftId)->andWhere('airline_id', $airlineId)->firstOrFail();
     }
 
-    public function findAircraftByName(string $aircraftName): Aircraft
+    public function findAircraftByName(string $aircraftName): Aircraft | null
     {
         return Aircraft::where('name', $aircraftName)->first();
     }

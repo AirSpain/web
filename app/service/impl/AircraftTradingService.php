@@ -50,7 +50,7 @@ class AircraftTradingService implements IAircraftTradingService
             throw new AlreadyExistsException('Aircraft', ['registration' => $registration]);
         }
 
-        if (!is_null($aircraftName) && $this->aircraftRepository->findAircraftByName($aircraftName) !== null) {
+        if ($aircraftName !== null && $this->aircraftRepository->findAircraftByName($aircraftName) !== null) {
             throw new AlreadyExistsException('Aircraft', ['name' => $aircraftName]);
         }
 
