@@ -21,9 +21,9 @@ class PermissionsServiceProvider extends ServiceProvider
         foreach (Permissions::cases() as $permission) {
             Gate::define(
                 $permission->value,
-                fn (Authenticatable $user, string $scope = '*') => $this->app
+                fn (Authenticatable $user, array $scopes = ['*']) => $this->app
                     ->make(IPermissionService::class)
-                    ->checkPermission($permission, $user, $scope)
+                    ->checkPermissionSomeScope($permission, $user, $scopes)
             );
         }
     }

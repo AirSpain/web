@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\dto\AircraftTypeDTO;
 use App\enum\Permissions;
+use App\Models\AircraftType;
 use App\repository\interface\IAircraftTypeRepository;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
@@ -31,15 +33,16 @@ class AircraftController extends Controller
 
     public function showAircraftEditPage(Request $request)
     {
-        $scope = explode('.', $request->getHttpHost())[0];
-        if(!Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $scope)) {
+        $requiredScopes = $this->airlineService->getAirlinesScopes();
+        if(!Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $requiredScopes)) {
             abort(403);
         }
-        $scopes = $this->permissionService->getAccessibleScopes(Permissions::MANAGE_AIRCRAFTS_EDIT, $request->user());
+        $accesibleScopes = $this->permissionService->getAccessibleScopes(Permissions::MANAGE_AIRCRAFTS_EDIT, $request->user());
         return Inertia::render('DashboardAircraftsAdministrationPage', [
-            'aircraftTypes' => $this->aircraftTypeRepository->getAllAircraftTypes(),
-            'airlines' => $this->airlineService->getAirlinesByScopes($scopes),
+            'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($this->aircraftTypeRepository->getAllAircraftTypes()),
+            'airlines' => $this->airlineService->getAirlinesByScopes($accesibleScopes),
         ]);
 
     }
+
 }

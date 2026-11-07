@@ -9,7 +9,7 @@ use App\repository\interface\IAircraftRepository;
 
 class AircraftRepository implements IAircraftRepository
 {
-    public function getAircraftByAirline(string $airlineId): array
+    public function getAircraftByAirline(int $airlineId): array
     {
         $airline = Airline::where('id', $airlineId)->firstOrFail();
 

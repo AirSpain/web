@@ -53,4 +53,16 @@ class PermissionService implements IPermissionService
 
         return $scopes->contains('*') ? ['*'] : $scopes->all();
     }
+
+    public function checkPermissionSomeScope(Permissions $permission, User|Authenticatable $user, array $requiredScopes = ['*']): bool
+    {
+        foreach ($requiredScopes as $scope) {
+            $result = $this->checkPermission($permission, $user, $scope);
+            if ($result) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

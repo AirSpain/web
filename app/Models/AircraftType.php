@@ -7,7 +7,10 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
 /**
+ * @property int id
  * @property float price
+ * @property string name
+ *
  */
 class AircraftType extends Model
 {

@@ -14,6 +14,6 @@ class AircraftTypeRepository implements IAircraftTypeRepository
 
     public function getAllAircraftTypes(): array
     {
-        return AircraftType::all()->toArray();
+        return AircraftType::all()->all();
     }
 }

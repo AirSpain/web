@@ -19,4 +19,5 @@ interface IPermissionService
     public function removePermissionFromUser(Permissions $permission, Authenticatable $user, string $scope): void;
 
     public function getAccessibleScopes(Permissions $permission, User|Authenticatable $user): array;
+    public function checkPermissionSomeScope(Permissions $permission, User|Authenticatable $user, array $requiredScopes = ['*']): bool;
 }

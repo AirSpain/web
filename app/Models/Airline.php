@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $id
  * @property string $name
  * @property float $money
+ * @property string callsign
  */
 #[Fillable('name', 'description', 'callsign', 'money', 'currency')]
 class Airline extends Model
