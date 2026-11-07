@@ -2,6 +2,8 @@
 
 namespace App\service\impl;
 
+use App\Models\User;
+use App\Models\Airline;
 use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAirlineRepository;
 use App\service\interface\IAirlineService;
@@ -24,7 +26,7 @@ class AirlineService implements IAirlineService
     {
         return in_array('*', $scopes, true)
             ? $this->airlineRepository->getAllAirlines()
-            : $this->airlineRepository->findByCallsigns($scopes);
+            : $this->airlineRepository->findByIds($scopes);
     }
 
     public function getAircrafts(int $airlineId): array
@@ -32,19 +34,31 @@ class AirlineService implements IAirlineService
         return $this->aircraftRepository->getAircraftByAirline($airlineId);
     }
 
-    public function getAirlineScope(int $airlineId): string
+    public function getAircraftsFromAirlines(array $airlineIds): array
     {
-        $airline = $this->airlineRepository->getAirlineById($airlineId);
-
-        return $airline->callsign;
+        $result = [];
+        foreach ($airlineIds as $airlineId) {
+        array_push($result, ...$this->getAircrafts($airlineId));
     }
 
-    public function getAirlinesScopes(array $airlines): array
+    return $result;
+    }
+
+    public function getAircraftByAirlinesScopes(array $scopes)
+    {
+        $airlines = $this->getAirlinesByScopes($scopes);
+        $airlineIds = array_map(fn (Airline $airline) => $airline->id, $airlines);
+        return $this->getAircraftsFromAirlines($airlineIds);
+    }
+
+    public function getUserAirlinesScopes(int $userId): array
     {
         $response = [];
+        $airlines = User::where('id', $userId)->first()->airlines->all() ?? [];
         foreach ($airlines as $airline) {
-            $response[] = $this->getAirlineScope($airline->id);
+            $response[] = $airline->id;
         }
+
         return $response;
     }
 }

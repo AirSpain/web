@@ -9,7 +9,7 @@ class AirlineRepository implements IAirlineRepository
 {
     public function getAllAirlines(): array
     {
-        return Airline::all()->toArray();
+        return Airline::all()->all();
     }
 
     public function getAirlineById(int $airlineId): Airline
@@ -32,7 +32,13 @@ class AirlineRepository implements IAirlineRepository
         return Airline::where('callsign', $callsign)->firstOrFail();
     }
 
-    public function findByCallsigns(array $callsigns): array {
-        return Airline::whereIn('callsign', $callsigns)->get()->toArray();
+    public function findByCallsigns(array $callsigns): array
+    {
+        return Airline::whereIn('callsign', $callsigns)->get()->all()->all();
+    }
+
+    public function findByIds(array $airlineIds): array
+    {
+        return Airline::whereIn('id', $airlineIds)->get()->all();
     }
 }

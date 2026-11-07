@@ -13,7 +13,7 @@ class AircraftRepository implements IAircraftRepository
     {
         $airline = Airline::where('id', $airlineId)->firstOrFail();
 
-        return Aircraft::where('airline_id', $airline->id)->get()->toArray();
+        return Aircraft::where('airline_id', $airline->id)->get()->all();
 
     }
 

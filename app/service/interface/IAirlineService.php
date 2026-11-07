@@ -8,7 +8,8 @@ interface IAirlineService
 
     public function getAircrafts(int $airlineId): array;
 
-    public function getAirlineScope(int $airlineId): string;
+    public function getUserAirlinesScopes(int $userId): array;
+    public function getAircraftsFromAirlines(array $airlineIds) : array;
 
-    public function getAirlinesScopes(array $airlines): array;
+    public function getAircraftByAirlinesScopes(array $scopes);
 }

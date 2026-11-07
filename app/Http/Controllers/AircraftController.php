@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\dto\AircraftDTO;
 use App\dto\AircraftTypeDTO;
 use App\enum\Permissions;
-use App\Models\AircraftType;
 use App\repository\interface\IAircraftTypeRepository;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
@@ -15,6 +15,7 @@ use Inertia\Inertia;
 class AircraftController extends Controller
 {
     private IPermissionService $permissionService;
+
     private IAircraftTypeRepository $aircraftTypeRepository;
 
     private IAirlineService $airlineService;
@@ -23,26 +24,33 @@ class AircraftController extends Controller
         IPermissionService $permissionService,
         IAircraftTypeRepository $aircraftTypeRepository,
         IAirlineService $airlineService
-    )
-    {
+    ) {
         $this->permissionService = $permissionService;
         $this->aircraftTypeRepository = $aircraftTypeRepository;
         $this->airlineService = $airlineService;
 
     }
 
-    public function showAircraftEditPage(Request $request)
+    private function hasRequiredScopes(Request $request): void
     {
-        $requiredScopes = $this->airlineService->getAirlinesScopes();
-        if(!Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $requiredScopes)) {
+        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
+        if (! Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $requiredScopes)) {
             abort(403);
         }
+    }
+
+    public function showAircraftEditPage(Request $request)
+    {
+        $this->hasRequiredScopes($request);
+
         $accesibleScopes = $this->permissionService->getAccessibleScopes(Permissions::MANAGE_AIRCRAFTS_EDIT, $request->user());
+
         return Inertia::render('DashboardAircraftsAdministrationPage', [
             'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($this->aircraftTypeRepository->getAllAircraftTypes()),
             'airlines' => $this->airlineService->getAirlinesByScopes($accesibleScopes),
+            'aircrafts' => Inertia::optional(
+                fn () => AircraftDTO::convertEntityListToDtoList($this->airlineService->getAircraftByAirlinesScopes($accesibleScopes))
+            ),
         ]);
-
     }
-
 }

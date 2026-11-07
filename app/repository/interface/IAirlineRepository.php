@@ -17,4 +17,7 @@ interface  IAirlineRepository
     public function findByCallsign(string $callsign) : Airline;
 
     public function findByCallsigns(array $callsigns): array;
+
+    public function findByIds(array $airlineIds): array;
+
 }

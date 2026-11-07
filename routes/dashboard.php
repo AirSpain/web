@@ -8,3 +8,5 @@ Route::get('/admin/aircraft', [AircraftController::class, 'showAircraftEditPage'
     ->name('administration.aircrafts');
 
 Route::inertia('/admin/airline', 'DashboardAirlinesAdministration')->name("administration.airlines");
+
+Route::get('/aircrafts/get', [AircraftController::class, 'indexAircrafts'])->name('aircraft.index-aircrafts');
