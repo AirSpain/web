@@ -16,13 +16,27 @@ class AircraftDTO
 
     public string $registration;
 
-    public function __construct(Aircraft $aircraft)
+    private function __construct(Aircraft $aircraft)
     {
         $this->id = $aircraft->id;
         $this->airlineId = $aircraft->airline_id;
         $this->aircraftTypeId = $aircraft->aircraft_type_id;
         $this->registration = $aircraft->registration;
-        $this->name = $aircraft->name ?? "";
+        $this->name = $aircraft->name ?? '';
+    }
+
+    public static function build(array $data): AircraftDTO
+    {
+        $aircraft = new Aircraft;
+        $aircraft->forceFill([
+            'id' => $data['id'],
+            'airline_id' => $data['airlineId'],
+            'aircraft_type_id' => $data['aircraftTypeId'],
+            'registration' => $data['registration'],
+            'name' => $data['name'] ?? '',
+        ]);
+
+        return new self($aircraft);
     }
 
     public static function convertEntityListToDtoList(array $entityList): array

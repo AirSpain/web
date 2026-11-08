@@ -6,6 +6,7 @@ use App\dto\AircraftDTO;
 use App\dto\AircraftTypeDTO;
 use App\enum\Permissions;
 use App\repository\interface\IAircraftTypeRepository;
+use App\Concerns\AircraftRegistrationValidationRules;
 use App\service\interface\IAircraftTradingService;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
@@ -36,17 +37,22 @@ class AircraftController extends Controller
 
     }
 
-    private function hasRequiredScopes(Request $request): void
+    private function aircraftValidation(Request $request): void
+    {
+        $request->validate([
+            'aircraftTypeId' => ['required', 'numeric'],
+            'airlineId' => ['required', 'numeric'],
+            'registration' => ['required', 'string', new AircraftRegistrationValidationRules],
+            'name' => ['sometimes', 'string'],
+        ]);
+    }
+
+    public function showAircraftEditPage(Request $request)
     {
         $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
         if (! Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $requiredScopes)) {
             abort(403);
         }
-    }
-
-    public function showAircraftEditPage(Request $request)
-    {
-        $this->hasRequiredScopes($request);
 
         $accesibleScopes = $this->permissionService->getAccessibleScopes(Permissions::MANAGE_AIRCRAFTS_EDIT, $request->user());
 
@@ -61,13 +67,11 @@ class AircraftController extends Controller
 
     public function saveAircraft(Request $request)
     {
-        $this->hasRequiredScopes($request);
-        $request->validate([
-            'aircraftTypeId' => ['required', 'numeric'],
-            'airlineId' => ['required', 'numeric'],
-            'registration' => ['required', 'string'],
-            'name' => ['sometimes', 'string'],
-        ]);
+        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
+        if (! Gate::allows(Permissions::MANAGE_AIRCRAFTS_BUY, $requiredScopes)) {
+            abort(403);
+        }
+        $this->aircraftValidation($request);
         $this->aircraftTradingService->buyAircraft(
             $request->aircraftTypeId,
             $request->airlineId,
@@ -78,11 +82,28 @@ class AircraftController extends Controller
         return back();
     }
 
-    public function deleteAircraft(Request $request) {
-        $this->hasRequiredScopes($request);
+    public function deleteAircraft(Request $request)
+    {
+        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
+        if (! Gate::allows(Permissions::MANAGE_AIRCRAFTS_SELL, $requiredScopes)) {
+            abort(403);
+        }
         $request->validate([
-           'aircraftId' => ['required'],
+            'aircraftId' => ['required'],
         ]);
         $this->aircraftTradingService->sellAircraft($request->aircraftId);
+    }
+
+    public function editAircraft(Request $request): void
+    {
+        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
+        if (! Gate::allows(Permissions::MANAGE_AIRCRAFTS_EDIT, $requiredScopes)) {
+            abort(403);
+        }
+        $this->aircraftValidation($request);
+        $request->validate(['id' => ['required', 'numeric']]);
+        $aircraftDTO = AircraftDTO::build($request->toArray());
+        $this->aircraftTradingService->editAircraft($aircraftDTO);
+
     }
 }

@@ -10,7 +10,7 @@ interface IAircraftRepository
 
     public function getAircraftByRegistration(string $registration): ?Aircraft;
 
-    public function getAircraftById(int $aircraftId): Aircraft;
+    public function getAircraftById(int $aircraftId): ?Aircraft;
 
     public function saveAircraft(Aircraft $aircraft): void;
 
