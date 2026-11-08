@@ -9,6 +9,8 @@ type Props = Pick<AircraftsAdministrationProps, "airlines" | "aircraftTypes" | "
 
 export function mapError(errors : Object, t : any) {
     if(Object.keys(errors)[0] == "registration") return new Error(t.dashboard.admin.registrationExists)
+    if (Object.keys(errors)[0] == "name")  return new Error(t.dashboard.admin.nameExists);
+    if (Object.keys(errors)[0] == "money") return new Error(t.dashboard.admin.notEnoughMoney)
 }
 export default function DashboardAircraftsAdministrationPage(props : Props) {
     const { t } = useI18n();
