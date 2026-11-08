@@ -9,6 +9,21 @@ import { router } from "@inertiajs/react";
 
 type Props = Pick<AirlinesAdministrationProps, "airlines">;
 
+export function mapError(errors: Record<string, unknown>, t: any) {
+    const key = Object.keys(errors)[0];
+
+    if (key === "callsign") {
+        return new Error(t.dashboard.admin.callsignExists || "This callsign already exists");
+    }
+
+    if (key === "name") {
+        console.log(t.dashboard.admin.airlineNameExists);
+        return new Error(t.dashboard.admin.airlineNameExists || "This airline name already exists");
+    }
+
+    return new Error(Object.values(errors).join(" ") || "Error");
+}
+
 export default function DashboardAirlinesAdministrationPage(props: Props) {
     const { t } = useI18n();
 
@@ -29,7 +44,7 @@ export default function DashboardAirlinesAdministrationPage(props: Props) {
                 return new Promise<void>((resolve, reject) => {
                     router.post("/dashboard/airlines/create", airline, {
                         onSuccess: () => resolve(),
-                        onError: (errors) => reject(new Error(Object.values(errors).join(" ") || "Error")),
+                        onError: (errors) => reject(mapError(errors as Record<string, unknown>, t)),
                     });
                 });
             }}
@@ -40,7 +55,7 @@ export default function DashboardAirlinesAdministrationPage(props: Props) {
                         id,
                     }, {
                         onSuccess: () => resolve(),
-                        onError: (errors) => reject(new Error(Object.values(errors).join(" ") || "Error")),
+                        onError: (errors) => reject(mapError(errors as Record<string, unknown>, t)),
                     });
                 });
             }}
@@ -48,7 +63,7 @@ export default function DashboardAirlinesAdministrationPage(props: Props) {
                 return new Promise<void>((resolve, reject) => {
                     router.post("/dashboard/airlines/delete", { id }, {
                         onSuccess: () => resolve(),
-                        onError: (errors) => reject(new Error(Object.values(errors).join(" ") || "Error")),
+                        onError: (errors) => reject(mapError(errors as Record<string, unknown>, t)),
                     });
                 });
             }}

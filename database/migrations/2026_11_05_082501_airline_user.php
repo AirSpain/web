@@ -16,6 +16,7 @@ return new class extends Migration
             $table->timestamps();
             $table->integer('user_id');
             $table->integer('airline_id');
+            $table->string('location')->nullable()->after('airline_id');
         });
     }
 

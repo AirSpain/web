@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AircraftController;
 use App\Http\Controllers\AirlineController;
+use App\Http\Controllers\RouteController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'DashboardMain')->name('index');
@@ -13,6 +14,9 @@ Route::get('/admin/aircraft', [AircraftController::class, 'showAircraftEditPage'
 Route::get('/admin/airline', [AirlineController::class, 'showAirlineAdministrationPage'])
     ->name('administration.airlines');
 
+Route::get('/admin/routes', [RouteController::class, 'showRouteAdministrationPage'])
+    ->name('administration.routes');
+
 Route::get('/aircrafts/get', [AircraftController::class, 'indexAircrafts'])->name('aircraft.index-aircrafts');
 Route::post('/aircrafts/save', [AircraftController::class, 'saveAircraft'])->name('aircraft.save');
 Route::post('/aircrafts/delete', [AircraftController::class, 'deleteAircraft'])->name('aircraft.delete');
@@ -21,3 +25,7 @@ Route::put('/aircrafts/edit', [AircraftController::class, 'editAircraft'])->name
 Route::post('/airlines/create', [AirlineController::class, 'createAirline'])->name('airline.create');
 Route::put('/airlines/update', [AirlineController::class, 'updateAirline'])->name('airline.update');
 Route::post('/airlines/delete', [AirlineController::class, 'deleteAirline'])->name('airline.delete');
+
+Route::post('/routes/create', [RouteController::class, 'createRoute'])->name('route.create');
+Route::put('/routes/update', [RouteController::class, 'editRoute'])->name('route.update');
+Route::post('/routes/delete', [RouteController::class, 'deleteRoute'])->name('route.delete');

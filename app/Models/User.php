@@ -65,6 +65,6 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     public function airlines() : BelongsToMany {
-        return $this->belongsToMany(Airline::class);
+        return $this->belongsToMany(Airline::class)->withPivot('location');
     }
 }

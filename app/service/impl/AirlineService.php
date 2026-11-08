@@ -2,6 +2,8 @@
 
 namespace App\service\impl;
 
+use App\Exceptions\AirlineNameAlreadyExistsException;
+use App\Exceptions\CallsignAlreadyExistsException;
 use App\Models\Airline;
 use App\Models\User;
 use App\repository\interface\IAircraftRepository;
@@ -38,13 +40,44 @@ class AirlineService implements IAirlineService
         return $this->getAirlineById($airlineId)->is_charter === true;
     }
 
+    public function getUserLocationInAirline(int $userId, int $airlineId): ?string
+    {
+        $user = User::where('id', $userId)->firstOrFail();
+
+        $membership = $user->airlines()
+            ->where('airline_id', $airlineId)
+            ->first();
+
+        return $membership?->pivot?->location ?: null;
+    }
+
+    public function setUserLocationInAirline(int $userId, int $airlineId, string $location): void
+    {
+        $user = User::where('id', $userId)->firstOrFail();
+
+        $user->airlines()->syncWithoutDetaching([
+            $airlineId => ['location' => strtoupper(trim($location))],
+        ]);
+    }
+
     public function createAirline(array $data): Airline
     {
+        $callsign = strtoupper(trim((string) ($data['callsign'] ?? '')));
+        $name = trim((string) ($data['name'] ?? ''));
+
+        if ($callsign !== '' && Airline::where('callsign', $callsign)->exists()) {
+            throw new CallsignAlreadyExistsException($callsign);
+        }
+
+        if ($name !== '' && Airline::where('name', $name)->exists()) {
+            throw new AirlineNameAlreadyExistsException($name);
+        }
+
         $airline = new Airline();
         $airline->forceFill([
-            'name' => $data['name'],
+            'name' => $name,
             'description' => $data['description'] ?? '',
-            'callsign' => $data['callsign'],
+            'callsign' => $callsign,
             'money' => $data['money'] ?? 0,
             'is_charter' => (bool) ($data['is_charter'] ?? false),
         ]);
@@ -60,10 +93,23 @@ class AirlineService implements IAirlineService
     {
         $airline = $this->getAirlineById($airlineId);
 
+        $name = array_key_exists('name', $data) ? trim((string) $data['name']) : $airline->name;
+        $callsign = array_key_exists('callsign', $data)
+            ? strtoupper(trim((string) $data['callsign']))
+            : $airline->callsign;
+
+        if ($name !== '' && Airline::where('name', $name)->whereKeyNot($airlineId)->exists()) {
+            throw new AirlineNameAlreadyExistsException($name);
+        }
+
+        if ($callsign !== '' && Airline::where('callsign', $callsign)->whereKeyNot($airlineId)->exists()) {
+            throw new CallsignAlreadyExistsException($callsign);
+        }
+
         $airline->forceFill([
-            'name' => $data['name'] ?? $airline->name,
+            'name' => $name,
             'description' => $data['description'] ?? $airline->description,
-            'callsign' => $data['callsign'] ?? $airline->callsign,
+            'callsign' => $callsign,
             'money' => $data['money'] ?? $airline->money,
             'is_charter' => array_key_exists('is_charter', $data) ? (bool) $data['is_charter'] : $airline->is_charter,
         ]);

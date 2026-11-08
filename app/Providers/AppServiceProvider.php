@@ -6,13 +6,17 @@ use App\Models\AccessToken;
 use App\repository\impl\AircraftRepository;
 use App\repository\impl\AircraftTypeRepository;
 use App\repository\impl\AirlineRepository;
+use App\repository\impl\RouteRepository;
 use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAircraftTypeRepository;
 use App\repository\interface\IAirlineRepository;
+use App\repository\interface\IRouteRepository;
 use App\service\impl\AircraftTradingService;
 use App\service\impl\AirlineService;
+use App\service\impl\RouteService;
 use App\service\interface\IAircraftTradingService;
 use App\service\interface\IAirlineService;
+use App\service\interface\IRouteService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -30,9 +34,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(IAirlineRepository::class, AirlineRepository::class);
         $this->app->singleton(IAircraftRepository::class, AircraftRepository::class);
         $this->app->singleton(IAircraftTypeRepository::class, AircraftTypeRepository::class);
+        $this->app->singleton(IRouteRepository::class, RouteRepository::class);
 
         $this->app->singleton(IAircraftTradingService::class, AircraftTradingService::class);
         $this->app->singleton(IAirlineService::class, AirlineService::class);
+        $this->app->singleton(IRouteService::class, RouteService::class);
     }
 
     /**

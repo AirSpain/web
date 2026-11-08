@@ -34,4 +34,9 @@ class Airline extends Model
     public function aircrafts() : HasMany {
         return $this->hasMany(Aircraft::class);
     }
+
+    public function routes(): HasMany
+    {
+        return $this->hasMany(Route::class);
+    }
 }
