@@ -17,7 +17,7 @@ return new class extends Migration
             $table->string('description');
             $table->string('callsign')->unique();
             $table->float('money');
-            $table->string('currency');
+            $table->boolean('is_charter')->default(false);
             $table->timestamps();
         });
     }

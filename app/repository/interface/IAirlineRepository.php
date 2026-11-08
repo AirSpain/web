@@ -10,7 +10,13 @@ interface  IAirlineRepository
 
     public function getAirlineById(int $airlineId): Airline;
 
+    public function createAirline(Airline $airline): Airline;
+
     public function saveAirline(Airline $airline): void;
+
+    public function updateAirline(Airline $airline): void;
+
+    public function deleteAirline(int $airlineId): void;
 
     public function updateAirlineMoney(Airline $airline, float $amount): void;
 

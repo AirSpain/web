@@ -2,8 +2,22 @@
 
 namespace App\service\interface;
 
+use App\Models\Airline;
+
 interface IAirlineService
 {
+    public function getAllAirlines(): array;
+
+    public function getAirlineById(int $airlineId): Airline;
+
+    public function isAirlineCharter(int $airlineId): bool;
+
+    public function createAirline(array $data): Airline;
+
+    public function updateAirline(int $airlineId, array $data): Airline;
+
+    public function deleteAirline(int $airlineId): void;
+
     public function getAirlinesByScopes(array $scopes): array;
 
     public function getAircrafts(int $airlineId): array;

@@ -18,7 +18,7 @@ class AirlineSeeder extends Seeder
             'description' => '',
             'callsign' => 'XSN',
             'money' => '200000000000',
-            'currency' => 'EUR'
+            'is_charter' => true,
         ]);
     }
 }

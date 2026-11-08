@@ -2,11 +2,12 @@
 
 namespace App\service\impl;
 
-use App\Models\User;
 use App\Models\Airline;
+use App\Models\User;
 use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAirlineRepository;
 use App\service\interface\IAirlineService;
+use Illuminate\Support\Facades\DB;
 
 class AirlineService implements IAirlineService
 {
@@ -20,6 +21,69 @@ class AirlineService implements IAirlineService
     ) {
         $this->airlineRepository = $airlineRepository;
         $this->aircraftRepository = $aircraftRepository;
+    }
+
+    public function getAllAirlines(): array
+    {
+        return $this->airlineRepository->getAllAirlines();
+    }
+
+    public function getAirlineById(int $airlineId): Airline
+    {
+        return $this->airlineRepository->getAirlineById($airlineId);
+    }
+
+    public function isAirlineCharter(int $airlineId): bool
+    {
+        return $this->getAirlineById($airlineId)->is_charter === true;
+    }
+
+    public function createAirline(array $data): Airline
+    {
+        $airline = new Airline();
+        $airline->forceFill([
+            'name' => $data['name'],
+            'description' => $data['description'] ?? '',
+            'callsign' => $data['callsign'],
+            'money' => $data['money'] ?? 0,
+            'is_charter' => (bool) ($data['is_charter'] ?? false),
+        ]);
+
+        DB::transaction(function () use ($airline) {
+            $this->airlineRepository->saveAirline($airline);
+        });
+
+        return $airline;
+    }
+
+    public function updateAirline(int $airlineId, array $data): Airline
+    {
+        $airline = $this->getAirlineById($airlineId);
+
+        $airline->forceFill([
+            'name' => $data['name'] ?? $airline->name,
+            'description' => $data['description'] ?? $airline->description,
+            'callsign' => $data['callsign'] ?? $airline->callsign,
+            'money' => $data['money'] ?? $airline->money,
+            'is_charter' => array_key_exists('is_charter', $data) ? (bool) $data['is_charter'] : $airline->is_charter,
+        ]);
+
+        DB::transaction(function () use ($airline) {
+            $this->airlineRepository->saveAirline($airline);
+        });
+
+        return $airline;
+    }
+
+    public function deleteAirline(int $airlineId): void
+    {
+        $airline = $this->getAirlineById($airlineId);
+
+        DB::transaction(function () use ($airline) {
+            $airline->users()->detach();
+            $airline->aircrafts()->delete();
+            $airline->delete();
+        });
     }
 
     public function getAirlinesByScopes(array $scopes): array
@@ -38,16 +102,17 @@ class AirlineService implements IAirlineService
     {
         $result = [];
         foreach ($airlineIds as $airlineId) {
-        array_push($result, ...$this->getAircrafts($airlineId));
-    }
+            array_push($result, ...$this->getAircrafts($airlineId));
+        }
 
-    return $result;
+        return $result;
     }
 
     public function getAircraftByAirlinesScopes(array $scopes)
     {
         $airlines = $this->getAirlinesByScopes($scopes);
         $airlineIds = array_map(fn (Airline $airline) => $airline->id, $airlines);
+
         return $this->getAircraftsFromAirlines($airlineIds);
     }
 

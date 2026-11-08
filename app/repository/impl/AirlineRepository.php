@@ -17,14 +17,31 @@ class AirlineRepository implements IAirlineRepository
         return Airline::where('id', $airlineId)->firstOrFail();
     }
 
+    public function createAirline(Airline $airline): Airline
+    {
+        $airline->save();
+
+        return $airline;
+    }
+
     public function saveAirline(Airline $airline): void
     {
-        $airline->saveOrIgnore();
+        $airline->save();
+    }
+
+    public function updateAirline(Airline $airline): void
+    {
+        $airline->save();
+    }
+
+    public function deleteAirline(int $airlineId): void
+    {
+        $this->getAirlineById($airlineId)->delete();
     }
 
     public function updateAirlineMoney(Airline $airline, float $amount): void
     {
-        $airline->updateOrFail(['amount' => $amount]);
+        $airline->updateOrFail(['money' => $amount]);
     }
 
     public function findByCallsign(string $callsign): Airline
