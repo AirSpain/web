@@ -6,7 +6,7 @@ use App\Models\Airline;
 
 class AirlineDTO
 {
-    public int $id;
+    public string $id;
 
     public string $name;
 
@@ -16,7 +16,7 @@ class AirlineDTO
 
     private function __construct(Airline $airline)
     {
-        $this->id = $airline->id;
+        $this->id = (string) $airline->id;
         $this->name = $airline->name;
         $this->code = $airline->callsign ?? '';
         $this->isCharter = (bool) $airline->is_charter;

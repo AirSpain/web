@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\dto\AirlineDTO;
 use App\dto\RouteDTO;
 use App\enum\Permissions;
 use App\service\interface\IAirlineService;
@@ -55,7 +56,7 @@ class RouteController extends Controller
         );
 
         return Inertia::render('DashboardRoutesAdministrationPage', [
-            'airlines' => $this->airlineService->getAirlinesByScopes($accessibleScopes),
+            'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAirlinesByScopes($accessibleScopes)),
             'routes' => RouteDTO::convertEntityListToDTOList($this->routeService->getRoutesByAirlineScopes($accessibleScopes)),
         ]);
     }
@@ -68,17 +69,7 @@ class RouteController extends Controller
         }
 
         $this->routeValidation($request);
-        $dto = RouteDTO::build(
-            [
-                'airlineId' => $request->airlineId,
-                'departure' => $request->departure,
-                'arrival' => $request->arrival,
-                'number' => $request->number,
-                'distance' => $request->distance,
-                'flightMinutes' => $request->flightMinutes,
-                'isActive' => $request->boolean('isActive', true),
-            ]
-        );
+        $dto = RouteDTO::build($request->toArray());
         $this->routeService->createRoute($dto);
 
         return back();
@@ -96,15 +87,7 @@ class RouteController extends Controller
             'id' => ['required', 'numeric'],
         ]);
 
-        $this->routeService->editRoute((int) $request->id, [
-            'airline_id' => $request->airlineId,
-            'departure_icao' => $request->departure,
-            'arrival_icao' => $request->arrival,
-            'number' => $request->number,
-            'distance_km' => $request->distance ?? 0,
-            'flight_time_minutes' => $request->flightMinutes ?? 0,
-            'is_active' => $request->boolean('isActive', true),
-        ]);
+        $this->routeService->editRoute((int) $request->id, $request->toArray());
 
         return back();
     }

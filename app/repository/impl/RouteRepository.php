@@ -31,7 +31,8 @@ class RouteRepository implements IRouteRepository
 
     public function updateRoute(Route $route): void
     {
-        $route->save();
+        $existingRoute = Route::findOrFail($route->id);
+        $existingRoute->fill($route->getAttributes())->save();
     }
 
     public function deleteRoute(int $routeId): void

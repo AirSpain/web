@@ -72,17 +72,17 @@ class RouteService implements IRouteService
     {
         $existingRoute = $this->getRouteById($routeId);
         $dto = RouteDTO::build([
-            'airline_id' => $data['airline_id'] ?? $existingRoute->airline_id,
-            'departure_icao' => isset($data['departure_icao']) ? strtoupper(trim($data['departure_icao'])) : $existingRoute->departure_icao,
-            'arrival_icao' => isset($data['arrival_icao']) ? strtoupper(trim($data['arrival_icao'])) : $existingRoute->arrival_icao,
+            'id' => $existingRoute->id,
+            'airlineId' => $data['airlineId'] ?? $existingRoute->airline_id,
+            'departure' => isset($data['departure']) ? strtoupper(trim($data['departure'])) : $existingRoute->departure_icao,
+            'arrival' => isset($data['arrival']) ? strtoupper(trim($data['arrival'])) : $existingRoute->arrival_icao,
             'number' => $data['number'] ?? $existingRoute->number,
             'distance' => $data['distance'] ?? $existingRoute->distance,
-            'flight_time_minutes' => $data['flight_time_minutes'] ?? $existingRoute->flight_time_minutes,
-            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $existingRoute->is_active,
+            'flightMinutes' => $data['flightMinutes'] ?? $existingRoute->flight_time_minutes,
+            'isActive' => array_key_exists('isActive', $data) ? (bool) $data['isActive'] : $existingRoute->is_active,
         ]);
 
-        $route = $dto::convertToEntity();
-
+        $route = $dto->convertToEntity();
         DB::transaction(function () use ($route) {
             $this->routeRepository->updateRoute($route);
         });

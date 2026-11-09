@@ -20,7 +20,7 @@ export function mapError(errors: Record<string, unknown>, t: any) {
 
 export default function DashboardRoutesAdministrationPage(props: Props) {
     const { t } = useI18n();
-
+    console.table(props.airlines)
     const getRoutes = () =>
         new Promise((resolve, reject) => {
             router.reload({
