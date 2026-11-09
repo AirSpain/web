@@ -2,9 +2,21 @@
 
 namespace App\Models;
 
+
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @property int $id
+ * @property string $number
+ * @property int $airline_id
+ * @property string $departure_icao
+ * @property string $arrival_icao
+ * @property int $distance
+ * @property int $flight_time_minutes
+ * @property bool $is_active
+ *
+ */
 class Route extends Model
 {
     protected $table = 'routes';
@@ -13,8 +25,8 @@ class Route extends Model
         'airline_id',
         'departure_icao',
         'arrival_icao',
-        'name',
-        'distance_km',
+        'number',
+        'distance',
         'flight_time_minutes',
         'is_active',
     ];

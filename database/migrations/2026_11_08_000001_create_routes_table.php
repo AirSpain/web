@@ -13,8 +13,8 @@ return new class extends Migration
             $table->foreignId('airline_id')->constrained()->cascadeOnDelete();
             $table->string('departure_icao', 4);
             $table->string('arrival_icao', 4);
-            $table->string('name');
-            $table->unsignedInteger('distance_km')->default(0);
+            $table->string('number');
+            $table->unsignedInteger('distance')->default(0);
             $table->unsignedInteger('flight_time_minutes')->default(0);
             $table->boolean('is_active')->default(true);
             $table->timestamps();

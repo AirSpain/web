@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\dto\RouteDTO;
 use App\enum\Permissions;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
@@ -34,7 +35,7 @@ class RouteController extends Controller
             'airlineId' => ['required', 'numeric'],
             'departure' => ['required', 'string', 'max:4'],
             'arrival' => ['required', 'string', 'max:4'],
-            'name' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'number' => ['sometimes', 'nullable', 'string', 'max:255'],
             'distance' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'flightMinutes' => ['sometimes', 'nullable', 'numeric', 'min:0'],
             'isActive' => ['sometimes', 'boolean'],
@@ -55,7 +56,7 @@ class RouteController extends Controller
 
         return Inertia::render('DashboardRoutesAdministrationPage', [
             'airlines' => $this->airlineService->getAirlinesByScopes($accessibleScopes),
-            'routes' => $this->routeService->getRoutesByAirlineScopes($accessibleScopes),
+            'routes' => RouteDTO::convertEntityListToDTOList($this->routeService->getRoutesByAirlineScopes($accessibleScopes)),
         ]);
     }
 
@@ -67,16 +68,18 @@ class RouteController extends Controller
         }
 
         $this->routeValidation($request);
-
-        $this->routeService->createRoute([
-            'airline_id' => $request->airlineId,
-            'departure_icao' => $request->departure,
-            'arrival_icao' => $request->arrival,
-            'name' => $request->name,
-            'distance_km' => $request->distance ?? 0,
-            'flight_time_minutes' => $request->flightMinutes ?? 0,
-            'is_active' => $request->boolean('isActive', true),
-        ]);
+        $dto = RouteDTO::build(
+            [
+                'airlineId' => $request->airlineId,
+                'departure' => $request->departure,
+                'arrival' => $request->arrival,
+                'number' => $request->number,
+                'distance' => $request->distance,
+                'flightMinutes' => $request->flightMinutes,
+                'isActive' => $request->boolean('isActive', true),
+            ]
+        );
+        $this->routeService->createRoute($dto);
 
         return back();
     }
@@ -97,7 +100,7 @@ class RouteController extends Controller
             'airline_id' => $request->airlineId,
             'departure_icao' => $request->departure,
             'arrival_icao' => $request->arrival,
-            'name' => $request->name,
+            'number' => $request->number,
             'distance_km' => $request->distance ?? 0,
             'flight_time_minutes' => $request->flightMinutes ?? 0,
             'is_active' => $request->boolean('isActive', true),

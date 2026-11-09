@@ -2,6 +2,7 @@
 
 namespace App\service\interface;
 
+use App\dto\RouteDTO;
 use App\Models\Route;
 
 interface IRouteService
@@ -16,7 +17,7 @@ interface IRouteService
 
     public function getRoutesFromAirlines(array $airlineIds): array;
 
-    public function createRoute(array $data): Route;
+    public function createRoute(RouteDTO $routeDTO): Route;
 
     public function editRoute(int $routeId, array $data): Route;
 

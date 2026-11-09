@@ -2,6 +2,7 @@
 
 namespace App\service\impl;
 
+use App\dto\RouteDTO;
 use App\Models\Airline;
 use App\Models\Route;
 use App\repository\interface\IRouteRepository;
@@ -56,18 +57,9 @@ class RouteService implements IRouteService
         return $routes;
     }
 
-    public function createRoute(array $data): Route
+    public function createRoute(RouteDTO $routeDTO): Route
     {
-        $route = new Route();
-        $route->forceFill([
-            'airline_id' => $data['airline_id'],
-            'departure_icao' => strtoupper(trim($data['departure_icao'])),
-            'arrival_icao' => strtoupper(trim($data['arrival_icao'])),
-            'name' => $data['name'] ?? sprintf('%s-%s', strtoupper(trim($data['departure_icao'])), strtoupper(trim($data['arrival_icao']))),
-            'distance_km' => $data['distance_km'] ?? 0,
-            'flight_time_minutes' => $data['flight_time_minutes'] ?? 0,
-            'is_active' => $data['is_active'] ?? true,
-        ]);
+        $route = $routeDTO->convertToEntity();
 
         DB::transaction(function () use ($route) {
             $this->routeRepository->createRoute($route);
@@ -78,17 +70,18 @@ class RouteService implements IRouteService
 
     public function editRoute(int $routeId, array $data): Route
     {
-        $route = $this->getRouteById($routeId);
-
-        $route->forceFill([
-            'airline_id' => $data['airline_id'] ?? $route->airline_id,
-            'departure_icao' => isset($data['departure_icao']) ? strtoupper(trim($data['departure_icao'])) : $route->departure_icao,
-            'arrival_icao' => isset($data['arrival_icao']) ? strtoupper(trim($data['arrival_icao'])) : $route->arrival_icao,
-            'name' => $data['name'] ?? $route->name,
-            'distance_km' => $data['distance_km'] ?? $route->distance_km,
-            'flight_time_minutes' => $data['flight_time_minutes'] ?? $route->flight_time_minutes,
-            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $route->is_active,
+        $existingRoute = $this->getRouteById($routeId);
+        $dto = RouteDTO::build([
+            'airline_id' => $data['airline_id'] ?? $existingRoute->airline_id,
+            'departure_icao' => isset($data['departure_icao']) ? strtoupper(trim($data['departure_icao'])) : $existingRoute->departure_icao,
+            'arrival_icao' => isset($data['arrival_icao']) ? strtoupper(trim($data['arrival_icao'])) : $existingRoute->arrival_icao,
+            'number' => $data['number'] ?? $existingRoute->number,
+            'distance' => $data['distance'] ?? $existingRoute->distance,
+            'flight_time_minutes' => $data['flight_time_minutes'] ?? $existingRoute->flight_time_minutes,
+            'is_active' => array_key_exists('is_active', $data) ? (bool) $data['is_active'] : $existingRoute->is_active,
         ]);
+
+        $route = $dto::convertToEntity();
 
         DB::transaction(function () use ($route) {
             $this->routeRepository->updateRoute($route);
