@@ -27,6 +27,7 @@ class AirlineController extends Controller
     private function airlineValidation(Request $request): void
     {
         $request->validate([
+            'id' => ['required'],
             'name' => ['required', 'string', 'max:255'],
             'code' => ['sometimes', 'nullable', 'string', 'max:50'],
             'isCharter' => ['sometimes', 'boolean'],
@@ -35,15 +36,11 @@ class AirlineController extends Controller
 
     public function showAirlineAdministrationPage(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_AIRLINES_EDIT, $requiredScopes)) {
-            abort(403);
-        }
-
         $accessibleScopes = $this->permissionService->getAccessibleScopes(
             Permissions::MANAGE_AIRLINES_EDIT,
             $request->user(),
         );
+        abort_if($accessibleScopes === [], 403);
 
         return Inertia::render('DashboardAirlinesAdministrationPage', [
             'airlines' => AirlineDTO::convertEntityListToDtoList(
@@ -54,8 +51,7 @@ class AirlineController extends Controller
 
     public function createAirline(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_AIRLINES_CREATE, $requiredScopes)) {
+        if (! Gate::allows(Permissions::MANAGE_AIRLINES_CREATE, [[(string) $request->id]])) {
             abort(403);
         }
 
@@ -68,18 +64,16 @@ class AirlineController extends Controller
             'money' => $request->money ?? 0,
             'is_charter' => $request->boolean('isCharter'),
         ]);
-
-        return back();
     }
 
     public function updateAirline(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_AIRLINES_EDIT, $requiredScopes)) {
+        $this->airlineValidation($request);
+
+        if (! Gate::allows(Permissions::MANAGE_AIRLINES_EDIT, [[(string) $request->id]])) {
             abort(403);
         }
 
-        $this->airlineValidation($request);
         $request->validate([
             'id' => ['required', 'numeric'],
         ]);
@@ -92,22 +86,16 @@ class AirlineController extends Controller
             'is_charter' => $request->boolean('isCharter'),
         ]);
 
-        return back();
     }
 
     public function deleteAirline(Request $request)
     {
         $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_AIRLINES_DELETE, $requiredScopes)) {
+        if (! Gate::allows(Permissions::MANAGE_AIRLINES_DELETE, [[(string) $request->id]])) {
             abort(403);
         }
 
-        $request->validate([
-            'id' => ['required', 'numeric'],
-        ]);
 
         $this->airlineService->deleteAirline((int) $request->id);
-
-        return back();
     }
 }

@@ -6,10 +6,23 @@ use App\enum\Permissions;
 use App\Models\User;
 use App\service\interface\IPermissionService;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 use Scabarcas\LaravelPermissionsRedis\Models\Permission;
 
 class PermissionService implements IPermissionService
 {
+    private function parseNode(string $node)
+    {
+        $pos = strrpos($node, '.');
+        if ($pos === false) {
+            return null;
+        }
+        $base = Permissions::tryFrom(substr($node, 0, $pos));
+
+        return $base ? [$base, substr($node, $pos + 1)] : null;
+    }
+
     public function getPermissions(User|Authenticatable $user): array
     {
         return collect($user->getAllPermissions())->all() ?? [];
@@ -34,6 +47,14 @@ class PermissionService implements IPermissionService
         $node = $permission->value.'.'.$scope;
         Permission::findOrCreate($node);
         $user->givePermissionTo($node);
+    }
+
+    public function givePermissionsToUser(array $permissions, Authenticatable|User $user, string $scope = '*'): void
+    {
+        foreach ($permissions as $permission) {
+            $permission = Permissions::tryFrom($permission);
+            $this->givePermissionToUser($permission, $user, $scope);
+        }
     }
 
     public function removePermissionFromUser(Permissions $permission, Authenticatable|User $user, string $scope = '*'): void
@@ -64,5 +85,38 @@ class PermissionService implements IPermissionService
         }
 
         return false;
+    }
+
+    public function removePermissionsFromUser(array $permissions, Authenticatable $user, string $scope = '*'): void
+    {
+        foreach ($permissions as $permission) {
+            $permission = Permissions::tryFrom($permission);
+            $this->removePermissionFromUser($permission, $user, $scope);
+        }
+    }
+
+    public function syncUserPermissions(array $permissions, Authenticatable $user)
+    {
+        $currentPermissions = $this->getPermissionsNames($user);
+        $requestedPermissions = array_values(array_unique($permissions));
+        $toRemove = array_values(array_diff($currentPermissions, $requestedPermissions));
+        $toGive = array_values(array_diff($requestedPermissions, $currentPermissions));
+
+        DB::transaction(function () use ($toRemove, $toGive, $user) {
+            foreach (array_merge($toRemove, $toGive) as $permissionNode) {
+                $parsedNode = $this->parseNode($permissionNode);
+                if ($parsedNode === null) {
+                    throw new InvalidArgumentException("Invalid permission: {$permissionNode}");
+                }
+                [$base, $scope] = $parsedNode;
+
+                if (in_array($permissionNode, $toRemove, true)) {
+                    $this->removePermissionFromUser($base, $user, $scope);
+                } elseif (in_array($permissionNode, $toGive, true)) {
+                    $this->givePermissionToUser($base, $user, $scope);
+                }
+            }
+        });
+
     }
 }

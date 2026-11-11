@@ -20,4 +20,10 @@ interface IPermissionService
 
     public function getAccessibleScopes(Permissions $permission, User|Authenticatable $user): array;
     public function checkPermissionSomeScope(Permissions $permission, User|Authenticatable $user, array $requiredScopes = ['*']): bool;
+
+    public function givePermissionsToUser(array $permissions, Authenticatable|User $user, string $scope = '*'): void;
+
+    public function removePermissionsFromUser(array $permissions, Authenticatable $user, string $scope = '*'): void;
+    public function syncUserPermissions(array $permissions, Authenticatable $user);
+
 }

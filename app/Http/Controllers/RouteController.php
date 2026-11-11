@@ -45,15 +45,11 @@ class RouteController extends Controller
 
     public function showRouteAdministrationPage(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_ROUTES_EDIT, $requiredScopes)) {
-            abort(403);
-        }
-
         $accessibleScopes = $this->permissionService->getAccessibleScopes(
             Permissions::MANAGE_ROUTES_EDIT,
             $request->user(),
         );
+        abort_if($accessibleScopes === [], 403);
 
         return Inertia::render('DashboardRoutesAdministrationPage', [
             'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAirlinesByScopes($accessibleScopes)),
@@ -63,12 +59,12 @@ class RouteController extends Controller
 
     public function createRoute(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_ROUTES_CREATE, $requiredScopes)) {
+
+        $this->routeValidation($request);
+        if (! Gate::allows(Permissions::MANAGE_ROUTES_CREATE, [[(string) $request->airlineId]])) {
             abort(403);
         }
 
-        $this->routeValidation($request);
         $dto = RouteDTO::build($request->toArray());
         $this->routeService->createRoute($dto);
 
@@ -77,12 +73,10 @@ class RouteController extends Controller
 
     public function editRoute(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_ROUTES_EDIT, $requiredScopes)) {
+        $this->routeValidation($request);
+        if (! Gate::allows(Permissions::MANAGE_ROUTES_EDIT, [[(string) $request->airlineId]])) {
             abort(403);
         }
-
-        $this->routeValidation($request);
         $request->validate([
             'id' => ['required', 'numeric'],
         ]);
@@ -94,14 +88,13 @@ class RouteController extends Controller
 
     public function deleteRoute(Request $request)
     {
-        $requiredScopes = $this->airlineService->getUserAirlinesScopes($request->user()->id);
-        if (! Gate::allows(Permissions::MANAGE_ROUTES_DELETE, $requiredScopes)) {
-            abort(403);
-        }
-
+        $this->routeValidation($request);
         $request->validate([
             'id' => ['required', 'numeric'],
         ]);
+        if (! Gate::allows(Permissions::MANAGE_ROUTES_DELETE, [[(string) $request->airlineId]])) {
+            abort(403);
+        }
 
         $this->routeService->deleteRoute((int) $request->id);
 

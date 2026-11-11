@@ -1,6 +1,6 @@
 import {
     type Airline as AirlineLibraryType,
-    type AirlineInput,
+    type Airline,
     type AirlinesAdministrationProps,
     DashboardAirlinesAdministration,
     useI18n,
@@ -40,7 +40,7 @@ export default function DashboardAirlinesAdministrationPage(props: Props) {
         <DashboardAirlinesAdministration
             {...props}
             getAirlines={getAirlines}
-            onCreateAirline={(airline: AirlineInput) => {
+            onCreateAirline={(airline: Airline) => {
                 return new Promise<void>((resolve, reject) => {
                     router.post("/dashboard/airlines/create", airline, {
                         onSuccess: () => resolve(),
@@ -48,7 +48,7 @@ export default function DashboardAirlinesAdministrationPage(props: Props) {
                     });
                 });
             }}
-            onEditAirline={(id: string, airline: AirlineInput) => {
+            onEditAirline={(id: string, airline: Airline) => {
                 return new Promise<void>((resolve, reject) => {
                     router.put("/dashboard/airlines/update", {
                         ...airline,

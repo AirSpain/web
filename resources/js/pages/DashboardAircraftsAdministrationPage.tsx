@@ -1,5 +1,5 @@
 import {
-    AircraftInput,
+    type Aircraft,
     type AircraftsAdministrationProps,
     DashboardAircraftsAdministration, useI18n
 } from "@cristian9751/sky-portal-component-library";
@@ -35,7 +35,7 @@ export default function DashboardAircraftsAdministrationPage(props : Props) {
     return <DashboardAircraftsAdministration
         {...props}
         getAircrafts={getAircrafts}
-        onBuyAircraft={(aircraft: AircraftInput) => {
+        onBuyAircraft={(aircraft: Aircraft) => {
             return new Promise<void>((resolve, reject) => {
                 router.post(`/dashboard/aircrafts/save`, aircraft, {
                     onSuccess: () => resolve(),
@@ -43,20 +43,17 @@ export default function DashboardAircraftsAdministrationPage(props : Props) {
                 })
             })
         }}
-        onSellAircraft={(id : string ) => {
+        onSellAircraft={(aircraft : Aircraft) => {
             return new Promise<void>((resolve, reject) => {
-                router.post(`/dashboard/aircrafts/delete`, {'aircraftId': id}, {
+                router.post(`/dashboard/aircrafts/delete`, aircraft, {
                     onSuccess: () => resolve(),
                     onError: (errors) => reject(errors)
                 })
             })
         }}
-        onEditAircraft={(aircraft : AircraftInput) => {
+        onEditAircraft={(aircraft : Aircraft) => {
             return new Promise<void>((resolve, reject) => {
-                router.put( '/dashboard/aircrafts/edit', {
-                    ...aircraft,
-                    id: Number(aircraft.id)
-                }, {
+                router.put( '/dashboard/aircrafts/edit', aircraft, {
                     onSuccess: () =>  resolve(),
                     onError: (errors) => reject(mapError(errors, t))
                 })

@@ -3,6 +3,7 @@
 use App\Http\Controllers\AircraftController;
 use App\Http\Controllers\AirlineController;
 use App\Http\Controllers\RouteController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'DashboardMain')->name('index');
@@ -29,3 +30,8 @@ Route::post('/airlines/delete', [AirlineController::class, 'deleteAirline'])->na
 Route::post('/routes/create', [RouteController::class, 'createRoute'])->name('route.create');
 Route::put('/routes/update', [RouteController::class, 'editRoute'])->name('route.update');
 Route::post('/routes/delete', [RouteController::class, 'deleteRoute'])->name('route.delete');
+
+Route::get('/admin/users', [UserController::class, 'userAdministration'])
+    ->name('administration.users');
+Route::post('/admin/users/permissions', [UserController::class, 'permissionAssignment']);
+Route::get('/admin/users/permissions', [UserController::class, 'getPermissions']);
