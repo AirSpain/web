@@ -4,11 +4,9 @@ import {
     UsersAdministrationProps
 } from "@cristian9751/sky-portal-component-library";
 import {router} from "@inertiajs/react";
-import {use} from "react";
 
 export default function DashboardUserAdministrtionPage(props : UsersAdministrationProps) {
-
-
+    console.log(JSON.stringify(props.users))
     const onUpdateUserPermissions = async (
         userId: string,
         permissions: string[]
@@ -42,11 +40,22 @@ export default function DashboardUserAdministrtionPage(props : UsersAdministrati
 
         return response.json();
     };
+    const onAssignUserRole = async function(userId : string, roleId : string ) : Promise<void> {
+        return new Promise<void>((resolve, reject) => {
+            router.post('/dashboard/admin/roles/assign', {
+                roleId,
+                userId
+            }, {
+                onSuccess: () => resolve(),
+                onError: (errors) => reject( new Error(Object.values(errors).join(" ") || "Error"))
+            })
+        })
+    }
 
     return <DashboardUsersAdministration
         {...props}
-        airlines={props.airlines.map((a : Airline) => ({ ...a, id: String(a.id) }))}
         onUpdateUserPermissions={onUpdateUserPermissions}
         getUserPermissions={getUserPermissions}
+        onAssignUserRole={onAssignUserRole}
     />
 }

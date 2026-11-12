@@ -30,7 +30,11 @@ class PermissionService implements IPermissionService
 
     public function getPermissionsNames(User|Authenticatable $user): array
     {
-        return collect($user->getPermissionNames())->all() ?? [];
+        return $user->getAllPermissions()
+            ->pluck('name')
+            ->unique()
+            ->values()
+            ->all();
     }
 
     public function checkPermission(Permissions $permission, User|Authenticatable $user, string $requiredScope): bool

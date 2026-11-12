@@ -19,7 +19,7 @@ interface IRoleService
 
     public function revokePermissionFromRole(Role|string $role, string $node): void;
 
-    public function assignRole(Authenticatable|User $user, string ...$roles): void;
+    public function assignRole(Authenticatable|User $user, string $id): void;
 
     public function removeRole(Authenticatable|User $user, string $role): void;
 
@@ -30,4 +30,6 @@ interface IRoleService
     public function getRolePermissionNames(Role|string $role): array;
 
     public function getAllRoles(): array;
+
+    public function deleteRole(int $roleId): void;
 }

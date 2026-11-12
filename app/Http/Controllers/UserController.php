@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\dto\AirlineDTO;
 use App\enum\Permissions;
 use App\Models\User;
 use App\service\interface\IAirlineService;
 use App\service\interface\IPermissionService;
+use App\service\interface\IRoleService;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Support\Facades\Auth;
@@ -23,10 +25,13 @@ class UserController extends Controller
 
     private IPermissionService $permissionService;
 
-    public function __construct(IAirlineService $airlineService, IPermissionService $permissionService)
+    private IRoleService $roleService;
+
+    public function __construct(IAirlineService $airlineService, IPermissionService $permissionService, IRoleService $roleService)
     {
         $this->airlineService = $airlineService;
         $this->permissionService = $permissionService;
+        $this->roleService = $roleService;
     }
 
     public function index(): Response
@@ -70,9 +75,20 @@ class UserController extends Controller
 
     public function userAdministration(Request $request)
     {
+        abort_unless(
+            Gate::allows(Permissions::MANAGE_USERS_PERMISSIONS->value), 403
+        );
+        $users = User::where('id', '!=', $request->user()->id)->get()->collect()->all();
         return Inertia::render('DashboardUserAdministrationPage', [
-            'users' => User::where('id', '!=', $request->user()->id)->get()->collect()->all(),
-            'airlines' => $this->airlineService->getAllAirlines(),
+            'users' => array_map(fn ($user) => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'permissions' => $user->permissions,
+                'email' => $user->email,
+                'role' => $user->getRoleNames()->all()
+            ], $users),
+            'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAllAirlines()),
+            'roles' => $this->roleService->getAllRoles(),
         ]);
     }
 
@@ -115,5 +131,18 @@ class UserController extends Controller
             $user
         );
 
+    }
+
+    public function roleAssignment(Request $request) {
+        $request->validate([
+            'roleId' => 'required',
+            'userId' => 'required',
+
+        ]);
+        abort_unless(Gate::allows(Permissions::MANAGE_USERS_PERMISSIONS->value), 403);
+
+        $user = User::find($request->input('userId'));
+        $this->roleService->assignRole($user, $request->input('roleId'));
+        return back();
     }
 }

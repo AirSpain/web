@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Concerns\AircraftRegistrationValidationRules;
 use App\dto\AircraftDTO;
 use App\dto\AircraftTypeDTO;
+use App\dto\AirlineDTO;
 use App\enum\Permissions;
 use App\repository\interface\IAircraftTypeRepository;
 use App\service\interface\IAircraftTradingService;
@@ -55,7 +56,7 @@ class AircraftController extends Controller
 
         return Inertia::render('DashboardAircraftsAdministrationPage', [
             'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($this->aircraftTypeRepository->getAllAircraftTypes()),
-            'airlines' => $this->airlineService->getAirlinesByScopes($accesibleScopes),
+            'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAirlinesByScopes($accesibleScopes)),
             'aircrafts' => Inertia::optional(
                 fn () => AircraftDTO::convertEntityListToDtoList($this->airlineService->getAircraftByAirlinesScopes($accesibleScopes))
             ),

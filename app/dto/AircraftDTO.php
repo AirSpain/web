@@ -6,9 +6,9 @@ use App\Models\Aircraft;
 
 class AircraftDTO
 {
-    public int $id;
+    public string $id;
 
-    public int $airlineId;
+    public string  $airlineId;
 
     public string $name;
 

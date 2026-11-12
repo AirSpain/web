@@ -41,3 +41,4 @@ Route::get('/admin/roles', [RoleController::class, 'showRolesAdministrationPage'
 Route::post('/admin/roles', [RoleController::class, 'createRole'])->name('roles.create');
 Route::put('/admin/roles/{id}', [RoleController::class, 'editRole'])->name('roles.edit');
 Route::delete('/admin/roles/{id}', [RoleController::class, 'deleteRole'])->name('roles.delete');
+Route::post('/admin/roles/assign', [UserController::class, 'roleAssignment'])->name('roles.assign');

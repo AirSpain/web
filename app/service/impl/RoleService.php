@@ -45,9 +45,10 @@ class RoleService implements IRoleService
         $role->revokePermissionTo($node);
     }
 
-    public function assignRole(Authenticatable|User $user, string ...$roles): void
+    public function assignRole(Authenticatable|User $user, string $id): void
     {
-        $user->assignRole(...$roles);
+        $role = Role::where('id', $id)->first();
+        $user->assignRole($role);
     }
 
     public function removeRole(Authenticatable|User $user, string $role): void
@@ -71,5 +72,14 @@ class RoleService implements IRoleService
     {
         return Role::with('permissions')->get()->collect()->all();
 
+    }
+
+    public function deleteRole(int $roleId): void
+    {
+        Role::where('id', $roleId)->delete();
+    }
+
+    public function geUserRoles(Authenticatable|User $user): array {
+        $user->roles();
     }
 }

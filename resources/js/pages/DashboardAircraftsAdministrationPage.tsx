@@ -1,6 +1,6 @@
 import {
     type Aircraft,
-    type AircraftsAdministrationProps,
+    type AircraftsAdministrationProps, type Airline,
     DashboardAircraftsAdministration, useI18n
 } from "@cristian9751/sky-portal-component-library";
 import {router} from "@inertiajs/react";
