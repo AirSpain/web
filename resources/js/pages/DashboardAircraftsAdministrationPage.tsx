@@ -8,7 +8,6 @@ import {router} from "@inertiajs/react";
 type Props = Pick<AircraftsAdministrationProps, "airlines" | "aircraftTypes" | "aircrafts">;
 
 export function mapError(errors : Object, t : any) {
-    console.log(errors);
     if(Object.keys(errors)[0] == "registration") {
         if(Object.values(errors)[0].includes("format")) {
             return new Error(t.dashboard.admin.invalidRegistration)

@@ -71,7 +71,7 @@ class UserController extends Controller
     public function userAdministration(Request $request)
     {
         return Inertia::render('DashboardUserAdministrationPage', [
-            'users' => array_filter(User::all()->collect()->all(), fn ($user) => $user->id !== $request->user()->id),
+            'users' => User::where('id', '!=', $request->user()->id)->get()->collect()->all(),
             'airlines' => $this->airlineService->getAllAirlines(),
         ]);
     }

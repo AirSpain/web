@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AircraftController;
 use App\Http\Controllers\AirlineController;
+use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
@@ -35,3 +36,8 @@ Route::get('/admin/users', [UserController::class, 'userAdministration'])
     ->name('administration.users');
 Route::post('/admin/users/permissions', [UserController::class, 'permissionAssignment']);
 Route::get('/admin/users/permissions', [UserController::class, 'getPermissions']);
+
+Route::get('/admin/roles', [RoleController::class, 'showRolesAdministrationPage'])->name('administration.roles');
+Route::post('/admin/roles', [RoleController::class, 'createRole'])->name('roles.create');
+Route::put('/admin/roles/{id}', [RoleController::class, 'editRole'])->name('roles.edit');
+Route::delete('/admin/roles/{id}', [RoleController::class, 'deleteRole'])->name('roles.delete');
