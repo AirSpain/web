@@ -10,8 +10,6 @@ interface  IAirlineRepository
 
     public function getAirlineById(int $airlineId): Airline;
 
-    public function createAirline(Airline $airline): Airline;
-
     public function saveAirline(Airline $airline): void;
 
     public function updateAirline(Airline $airline): void;
@@ -25,5 +23,8 @@ interface  IAirlineRepository
     public function findByCallsigns(array $callsigns): array;
 
     public function findByIds(array $airlineIds): array;
+
+    public function findUserAtachedToAirline(Airline $airline, int $userId) : mixed;
+    public function saveUserAtachementToAirline(Airline $airline, int $userId) : void;
 
 }

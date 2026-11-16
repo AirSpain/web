@@ -17,13 +17,6 @@ class AirlineRepository implements IAirlineRepository
         return Airline::where('id', $airlineId)->firstOrFail();
     }
 
-    public function createAirline(Airline $airline): Airline
-    {
-        $airline->save();
-
-        return $airline;
-    }
-
     public function saveAirline(Airline $airline): void
     {
         $airline->save();
@@ -57,5 +50,14 @@ class AirlineRepository implements IAirlineRepository
     public function findByIds(array $airlineIds): array
     {
         return Airline::whereIn('id', $airlineIds)->get()->all();
+    }
+
+    public function findUserAtachedToAirline(Airline $airline, int $userId): mixed
+    {
+        return $airline->users()->find($userId);
+    }
+
+    public function saveUserAtachementToAirline(Airline $airline, int $userId) : void {
+        $airline->users()->syncWithoutDetaching($userId);
     }
 }

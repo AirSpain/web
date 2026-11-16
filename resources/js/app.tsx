@@ -58,11 +58,14 @@ function MainPage({children} : {children: ReactNode}) {
     )
 }
 
-const PanelLayout = ({ children }: { children: ReactNode }) => (
-    <MainPage>
-        <DashboardLayout linkComponent={InertiaLink} >{children}</DashboardLayout>
-    </MainPage>
-);
+const PanelLayout = ({ children }: { children: ReactNode }) => {
+    const { hasUserBid } = usePage().props;
+  return (
+      <MainPage>
+          <DashboardLayout hasUserBid={hasUserBid ?? false } linkComponent={InertiaLink} >{children}</DashboardLayout>
+      </MainPage>
+  );
+}
 
 const MainLayout = ({ children }: { children: ReactNode }) => (
     <MainPage>

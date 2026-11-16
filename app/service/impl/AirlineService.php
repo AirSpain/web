@@ -73,7 +73,7 @@ class AirlineService implements IAirlineService
             throw new AirlineNameAlreadyExistsException($name);
         }
 
-        $airline = new Airline();
+        $airline = new Airline;
         $airline->forceFill([
             'name' => $name,
             'description' => $data['description'] ?? '',

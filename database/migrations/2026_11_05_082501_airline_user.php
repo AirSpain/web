@@ -17,6 +17,11 @@ return new class extends Migration
             $table->integer('user_id');
             $table->integer('airline_id');
             $table->string('location')->nullable();
+            $table->foreign('location')
+                ->references('icao')
+                ->on('airports')
+                ->nullOnDelete()
+                ->cascadeOnUpdate();
         });
     }
 
