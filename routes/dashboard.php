@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AircraftController;
 use App\Http\Controllers\AirlineController;
+use App\Http\Controllers\FlightReservationController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\UserController;
@@ -42,3 +43,8 @@ Route::post('/admin/roles', [RoleController::class, 'createRole'])->name('roles.
 Route::put('/admin/roles/{id}', [RoleController::class, 'editRole'])->name('roles.edit');
 Route::delete('/admin/roles/{id}', [RoleController::class, 'deleteRole'])->name('roles.delete');
 Route::post('/admin/roles/assign', [UserController::class, 'roleAssignment'])->name('roles.assign');
+
+Route::get('/bid', [FlightReservationController::class, 'showArilineSelector'])->name('bid');
+Route::get('/bid/map', [FlightReservationController::class, 'showReservationMap'])->name('bid.map');
+Route::get('/destinations', [FlightReservationController::class, 'getDestinations'])->name('destinations');
+Route::get('/airport-location', [FlightReservationController::class, 'getAirportLocation'])->name('airport-location');

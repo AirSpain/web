@@ -12,10 +12,6 @@ interface IAirlineService
 
     public function isAirlineCharter(int $airlineId): bool;
 
-    public function getUserLocationInAirline(int $userId, int $airlineId): ?string;
-
-    public function setUserLocationInAirline(int $userId, int $airlineId, string $location): void;
-
     public function createAirline(array $data): Airline;
 
     public function updateAirline(int $airlineId, array $data): Airline;
@@ -30,4 +26,6 @@ interface IAirlineService
     public function getAircraftsFromAirlines(array $airlineIds) : array;
 
     public function getAircraftByAirlinesScopes(array $scopes);
+
+    public function getDestinations(int $airlineId, string $departure) : array;
 }

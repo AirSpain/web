@@ -3,6 +3,7 @@
 namespace App\service\impl;
 
 use App\Models\Airport;
+use App\Models\Pilot;
 use App\Models\User;
 use App\repository\interface\IAirlineRepository;
 use App\repository\interface\IAirportRepository;
@@ -18,30 +19,36 @@ class PilotService implements IPilotService
     public function setPilot(int $userId, int $airlineId): void
     {
         $airline = $this->airlineRepository->getAirlineById($airlineId);
-        User::findOrFail($userId);
-        $this->airlineRepository->saveUserAtachementToAirline($airline, $userId);
+        $user = User::findOrFail($userId);
+        if (! $this->userHasPilot($user->id, $airline->id)) {
+            $airportIcao = $user->nearest_icao;
+            $this->airlineRepository->saveUserAtachementToAirline($airline, $user->id, $airportIcao);
+        }
+
     }
 
-    public function getPilotLocation(int $userId, int $airlineId): Airport | null
+    public function userHasPilot(int $userId, int $airlineId): bool
     {
-        $location =  $this->getPilot($userId, $airlineId)['location'] ?? null;
-        return $this->airportRepository->findByIcao($location);
+        $airline = $this->airlineRepository->getAirlineById($airlineId);
+        $user = User::findOrFail($userId);
+
+        return $this->airlineRepository->findUserAtachedToAirline($airline, $user->id) !== null;
     }
 
-    private function getPilot(int $userId, int $airlineId): array
+    public function getPilotLocation(int $userId, int $airlineId): ?Airport
+    {
+        $icao = Pilot::where('user_id', $userId)
+            ->where('airline_id', $airlineId)
+            ->value('location');
+
+        return $this->airportRepository->findByIcao($icao);
+    }
+
+    private function getPilot(int $userId, int $airlineId): Pilot
     {
         $airline = $this->airlineRepository->getAirlineById($airlineId);
         $pilot = $this->airlineRepository->findUserAtachedToAirline($airline, $userId);
 
-        return $pilot === null ? [] : [
-            'user_id' => $pilot->id,
-            'airline_id' => $airline->id,
-            'location' => $pilot->pivot->location,
-        ];
-    }
-
-    public function setPilotLocation(int $userId, int $airlineId, string $location): void
-    {
-        // TODO: Implement setPilotLocation() method.
+        return new Pilot($pilot->toArray() ?? []);
     }
 }

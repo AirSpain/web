@@ -25,6 +25,6 @@ interface  IAirlineRepository
     public function findByIds(array $airlineIds): array;
 
     public function findUserAtachedToAirline(Airline $airline, int $userId) : mixed;
-    public function saveUserAtachementToAirline(Airline $airline, int $userId) : void;
+    public function saveUserAtachementToAirline(Airline $airline, int $userId, ?string $location) : void;
 
 }

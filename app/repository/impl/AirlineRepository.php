@@ -57,7 +57,10 @@ class AirlineRepository implements IAirlineRepository
         return $airline->users()->find($userId);
     }
 
-    public function saveUserAtachementToAirline(Airline $airline, int $userId) : void {
-        $airline->users()->syncWithoutDetaching($userId);
+    public function saveUserAtachementToAirline(Airline $airline, int $userId, ?string $location): void
+    {
+        $airline->users()->syncWithoutDetaching([
+            $userId => ['location' => $location],
+        ]);
     }
 }

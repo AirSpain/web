@@ -12,4 +12,13 @@ class AirportRepository implements IAirportRepository
     {
         return Airport::where('icao', $icao)->first();
     }
+
+    public function findHubs(): array
+    {
+        return Airport::hubs()->get()->all() ?? [];
+    }
+
+    public function findAll() : array {
+        return Airport::all()->all();
+    }
 }

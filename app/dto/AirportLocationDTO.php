@@ -6,17 +6,17 @@ use App\Models\Airport;
 
 class AirportLocationDTO
 {
-    public float $latitude;
+    public float $Latitude;
 
-    public float $longitude;
+    public float $Longitude;
 
     public string $icao;
 
     private function __construct(Airport $airport)
     {
         $this->icao = $airport->icao;
-        $this->latitude = $airport->latitude;
-        $this->longitude = $airport->longitude;
+        $this->Latitude = $airport->latitude;
+        $this->Longitude = $airport->longitude;
     }
 
     public static function build(array $data): AirportLocationDTO
@@ -42,8 +42,8 @@ class AirportLocationDTO
         $airport = new Airport;
         $airport->forceFill([
             'icao' => $this->icao,
-            'latitude' => $this->latitude,
-            'longitude' => $this->longitude,
+            'latitude' => $this->Latitude,
+            'longitude' => $this->Longitude,
         ]);
 
         return $airport;

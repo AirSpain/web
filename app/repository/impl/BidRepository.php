@@ -5,7 +5,7 @@ namespace App\repository\impl;
 use App\Models\Bid;
 use App\repository\interface\IBidRepository;
 
-class BIdRepository implements IBidRepository
+class BidRepository implements IBidRepository
 {
 
     public function saveBid(Bid $bid): void

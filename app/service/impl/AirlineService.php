@@ -8,7 +8,9 @@ use App\Models\Airline;
 use App\Models\User;
 use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAirlineRepository;
+use App\repository\interface\IAirportRepository;
 use App\service\interface\IAirlineService;
+use App\service\interface\IRouteService;
 use Illuminate\Support\Facades\DB;
 
 class AirlineService implements IAirlineService
@@ -17,12 +19,21 @@ class AirlineService implements IAirlineService
 
     private IAircraftRepository $aircraftRepository;
 
+    private IRouteService $routeService;
+
+
+
     public function __construct(
         IAirlineRepository $airlineRepository,
         IAircraftRepository $aircraftRepository,
+        IRouteService $routeService,
+        IAirportRepository $airportRepository
     ) {
         $this->airlineRepository = $airlineRepository;
         $this->aircraftRepository = $aircraftRepository;
+        $this->routeService = $routeService;
+        $this->airportRepository = $airportRepository;
+
     }
 
     public function getAllAirlines(): array
@@ -39,27 +50,6 @@ class AirlineService implements IAirlineService
     {
         return $this->getAirlineById($airlineId)->is_charter === true;
     }
-
-    public function getUserLocationInAirline(int $userId, int $airlineId): ?string
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-
-        $membership = $user->airlines()
-            ->where('airline_id', $airlineId)
-            ->first();
-
-        return $membership?->pivot?->location ?: null;
-    }
-
-    public function setUserLocationInAirline(int $userId, int $airlineId, string $location): void
-    {
-        $user = User::where('id', $userId)->firstOrFail();
-
-        $user->airlines()->syncWithoutDetaching([
-            $airlineId => ['location' => strtoupper(trim($location))],
-        ]);
-    }
-
     public function createAirline(array $data): Airline
     {
         $callsign = strtoupper(trim((string) ($data['callsign'] ?? '')));
@@ -171,5 +161,17 @@ class AirlineService implements IAirlineService
         }
 
         return $response;
+    }
+
+    public function getDestinations(int $airlineId, string $departure) : array {
+        if($this->isAirlineCharter($airlineId)) {
+            return $this->airportRepository->findAll();
+        }
+        $routes = $this->routeService->getRoutesByAirline($airlineId);
+
+        $routes = array_filter($routes, fn ($route) => $route->departure_icao === $departure);
+        return array_map(function ($route) {
+            $this->airportRepository->findByIcao($route->arrival_icao);
+        }, $routes);
     }
 }
