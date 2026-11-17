@@ -19,36 +19,42 @@ class FlightReservationController extends Controller
 
     private IAirportService $airportService;
 
-    public function __construct(IPilotService $pilotService, IAirlineService $airlineService, IAirportService $airportService)
+    private IBidService $bidService;
+
+    public function __construct(IPilotService $pilotService, IAirlineService $airlineService, IAirportService $airportService, IBidService $bidService)
     {
         $this->pilotService = $pilotService;
         $this->airlineService = $airlineService;
         $this->airportService = $airportService;
+        $this->bidService = $bidService;
     }
 
-    public function showArilineSelector(Request $request)
+    public function index(Request $request)
     {
-        return Inertia::render('DashboardAirlineSelectorPage', [
-            'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAllAirlines()),
-        ]);
+
+        if (! $this->bidService->hasUserBid($request->user()->id)) {
+            return Inertia::render('DashboardAirlineSelectorPage', [
+                'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAllAirlines()),
+            ]);
+        }
     }
 
-    public  function getDestinations(Request $request)
+    public function getDestinations(Request $request)
     {
         $request->validate([
             'airlineId' => 'required',
             'departureAirportIcao' => 'required | string ',
         ]);
 
-        $destinations =  AirportLocationDTO::convertEntityListToDtoList(
+        $destinations = AirportLocationDTO::convertEntityListToDtoList(
             $this->airlineService->getDestinations($request->airlineId, $request->departureAirportIcao),
         );
 
         return response()->json($destinations);
     }
 
-
-    public function showReservationMap(Request $request) {
+    public function showReservationMap(Request $request)
+    {
         $request->validate([
             'airlineId' => 'required',
         ]);
@@ -62,10 +68,22 @@ class FlightReservationController extends Controller
         ]);
     }
 
-
     public function submitReservation(Request $request)
     {
-        // TODO
+        $request->validate([
+            'departureIcao' => 'required | string ',
+            'arrivalIcao' => 'required | string ',
+            'airlineId' => 'required',
+
+        ]);
+        $this->bidService->createBid(
+            $request->user()->id,
+            $request->departureIcao,
+            $request->arrivalIcao,
+            $request->airlineId,
+        );
+
+        return back()->with('success');
     }
 
     public function showReservation(Request $request)

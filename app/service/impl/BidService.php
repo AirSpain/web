@@ -2,6 +2,7 @@
 
 namespace App\service\impl;
 
+use App\Exceptions\AlreadyExistsException;
 use App\Exceptions\NotFoundException;
 use App\Models\Bid;
 use App\repository\interface\IBidRepository;
@@ -26,7 +27,23 @@ class BidService implements IBidService
         return $bid;
     }
 
-    public function hasUserBid(int $userId): bool {
+    public function hasUserBid(int $userId): bool
+    {
         return $this->bidRepository->findBidByUserId($userId) !== null;
+    }
+
+    public function createBid(int $userId, string $departureIcao, string $arrivalIcao, int $airlineId): void
+    {
+        if ($this->hasUserBid($userId)) {
+            throw new AlreadyExistsException('bid', [
+                'userId' => $userId,
+            ]);
+        }
+        $this->bidRepository->saveBid(new Bid([
+            'user_id' => $userId,
+            'departure_icao' => $departureIcao,
+            'arrival_icao' => $arrivalIcao,
+            'airline_id' => $airlineId,
+        ]));
     }
 }

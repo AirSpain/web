@@ -20,7 +20,16 @@ export default function DashboardRouteReservation({defaultDeparture, airlineId} 
             return res.json();
         }}
         onBidded={(departureIcao : string, arrivalIcao: string ) => {
-            alert(`Departure ${departureIcao} \n Arrival ${arrivalIcao}`)
+            return new Promise<void>((resolve, reject) => {
+                router.post('/dashboard/bid', {
+                    airlineId: airlineId,
+                    departureIcao: departureIcao,
+                    arrivalIcao: arrivalIcao
+                }, {
+                    onSuccess: () => resolve(),
+                    onError: (errors) => reject(errors)
+                })
+            })
         }}
     />
 }

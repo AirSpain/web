@@ -6,9 +6,19 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['departure_icao', 'arrival_icao'])]
+#[Fillable(['departure_icao', 'arrival_icao', 'user_id', 'airline_id', 'route_callsign'])]
 class Bid extends Model
 {
+
+
+    protected $fillable = [
+        'user_id',
+        'departure_icao',
+        'arrival_icao',
+        'airline_id',
+        'route_callsign',
+    ];
+
     public function departure(): BelongsTo
     {
         return $this->belongsTo(Airport::class, 'departure_icao', 'icao');
@@ -21,5 +31,8 @@ class Bid extends Model
 
     public function user(): BelongsTo {
         return $this->belongsTo(User::class);
+    }
+    public function airline(): BelongsTo {
+        return $this->belongsTo(Airline::class);
     }
 }
