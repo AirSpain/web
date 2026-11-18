@@ -96,4 +96,12 @@ class RouteService implements IRouteService
             $this->routeRepository->deleteRoute($routeId);
         });
     }
+
+    public function findRoute(int $airlineId, string $departureIcao, string $arrivalIcao): ?Route
+    {
+        $routes = $this->getRoutesByAirline($airlineId);
+        return array_find($routes, function (Route $route) use ($departureIcao, $arrivalIcao) {
+            return $route->departure_icao === $departureIcao && $route->arrival_icao === $arrivalIcao;
+        });
+    }
 }

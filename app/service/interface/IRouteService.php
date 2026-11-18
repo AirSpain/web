@@ -22,4 +22,7 @@ interface IRouteService
     public function editRoute(int $routeId, array $data): Route;
 
     public function deleteRoute(int $routeId): void;
+
+    public function findRoute(int $airlineId, string $departureIcao, string $arrivalIcao): ?Route;
+
 }

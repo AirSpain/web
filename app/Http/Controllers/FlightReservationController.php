@@ -2,12 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\context\RouteCallsignContext;
+use App\dto\AircraftDTO;
+use App\dto\AircraftTypeDTO;
 use App\dto\AirlineDTO;
 use App\dto\AirportLocationDTO;
+use App\dto\DestinationDTO;
+use App\Models\User;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
 use App\service\interface\IBidService;
 use App\service\interface\IPilotService;
+use App\service\interface\IRouteCallsignResolver;
+use App\service\interface\IRouteService;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -21,12 +28,23 @@ class FlightReservationController extends Controller
 
     private IBidService $bidService;
 
-    public function __construct(IPilotService $pilotService, IAirlineService $airlineService, IAirportService $airportService, IBidService $bidService)
-    {
+    private IRouteCallsignResolver $callsignResolver;
+
+    private IRouteService $routeService;
+
+    public function __construct(IPilotService $pilotService,
+        IAirlineService $airlineService,
+        IAirportService $airportService,
+        IBidService $bidService,
+        IRouteCallsignResolver $callsignResolver,
+        IRouteService $routeService
+    ) {
         $this->pilotService = $pilotService;
         $this->airlineService = $airlineService;
         $this->airportService = $airportService;
         $this->bidService = $bidService;
+        $this->callsignResolver = $callsignResolver;
+        $this->routeService = $routeService;
     }
 
     public function index(Request $request)
@@ -37,6 +55,17 @@ class FlightReservationController extends Controller
                 'airlines' => AirlineDTO::convertEntityListToDtoList($this->airlineService->getAllAirlines()),
             ]);
         }
+        $bid = $this->bidService->getBidByUserId($request->user()->id);
+        $departure = $this->airportService->getByIcao($bid->departure_icao);
+        $arrival = $this->airportService->getByIcao($bid->arrival_icao);
+        $aircraftTypes = $this->bidService->getAvailableAircraftTypes(0);
+        return Inertia::render('DashboardFlightDispatch', [
+            'departure' => AirportLocationDTO::build($departure->toArray()),
+            'arrival' => AirportLocationDTO::build($arrival->toArray()),
+            'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($aircraftTypes),
+            'aircrafts' => AircraftDTO::convertEntityListToDtoList($this->bidService->getAvailableAircrafts($aircraftTypes))
+        ]);
+
     }
 
     public function getDestinations(Request $request)
@@ -46,11 +75,9 @@ class FlightReservationController extends Controller
             'departureAirportIcao' => 'required | string ',
         ]);
 
-        $destinations = AirportLocationDTO::convertEntityListToDtoList(
-            $this->airlineService->getDestinations($request->airlineId, $request->departureAirportIcao),
-        );
+        $destinations = $this->airlineService->getDestinations($request->airlineId, $request->departureAirportIcao);
 
-        return response()->json($destinations);
+        return response()->json(array_map(fn (DestinationDTO $destination) => AirportLocationDTO::build($destination->airport->toArray()), $destinations));
     }
 
     public function showReservationMap(Request $request)
@@ -76,18 +103,24 @@ class FlightReservationController extends Controller
             'airlineId' => 'required',
 
         ]);
+        $user = User::find($request->user()->id);
+        $airline = $this->airlineService->getAirlineById($request->airlineId);
+        if (! $airline->is_charter) {
+            $route = $this->routeService->findRoute($request->airlineId, $request->departureIcao, $request->arrivalIcao);
+        }
+        $routeCallsign = $this->callsignResolver->resolve(
+            new RouteCallsignContext($user->pilot_number, $airline->callsign, $route->number ?? null)
+        );
         $this->bidService->createBid(
             $request->user()->id,
             $request->departureIcao,
             $request->arrivalIcao,
             $request->airlineId,
+            $routeCallsign
         );
 
-        return back()->with('success');
-    }
-
-    public function showReservation(Request $request)
-    {
-        // TODO
+        return redirect()->action(
+            [self::class, 'index'],
+        );
     }
 }

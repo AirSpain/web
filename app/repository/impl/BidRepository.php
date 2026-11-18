@@ -4,6 +4,7 @@ namespace App\repository\impl;
 
 use App\Models\Bid;
 use App\repository\interface\IBidRepository;
+use Illuminate\Support\Collection;
 
 class BidRepository implements IBidRepository
 {
@@ -26,5 +27,15 @@ class BidRepository implements IBidRepository
     public function findBidByUserId(int $userId): Bid | null
     {
         return Bid::where('user_id', $userId)->first();
+    }
+    public function findBiddedAircraft(): Collection
+    {
+        return Bid::query()
+            ->whereNotNull('aircraft_id')
+            ->with('aircraft')
+            ->get()
+            ->pluck('aircraft')
+            ->unique('id')
+            ->values();
     }
 }

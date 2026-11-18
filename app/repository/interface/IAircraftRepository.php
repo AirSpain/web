@@ -19,4 +19,6 @@ interface IAircraftRepository
     public function findAircraftByName(string $aircraftName): ?Aircraft;
 
     public function removeAircraftById(int $aircraftId): void;
+
+    public function getAircraftsByType(int $aircraftTypeId): array;
 }

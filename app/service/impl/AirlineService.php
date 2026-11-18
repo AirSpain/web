@@ -2,9 +2,11 @@
 
 namespace App\service\impl;
 
+use App\dto\DestinationDTO;
 use App\Exceptions\AirlineNameAlreadyExistsException;
 use App\Exceptions\CallsignAlreadyExistsException;
 use App\Models\Airline;
+use App\Models\Airport;
 use App\Models\User;
 use App\repository\interface\IAircraftRepository;
 use App\repository\interface\IAirlineRepository;
@@ -163,15 +165,25 @@ class AirlineService implements IAirlineService
         return $response;
     }
 
-    public function getDestinations(int $airlineId, string $departure) : array {
+    public function getDestinations(int $airlineId, string $departure) : array
+    {
         if($this->isAirlineCharter($airlineId)) {
-            return $this->airportRepository->findAll();
+            return array_map(
+                fn (Airport $airport) => new DestinationDTO($airport),
+                $this->airportRepository->findAll()
+            );
         }
-        $routes = $this->routeService->getRoutesByAirline($airlineId);
+        $routes = array_filter(
+            $this->routeService->getRoutesByAirline($airlineId),
+            fn ($route) => $route->departure_icao === $departure
+        );
+        return array_values(array_map(
+            fn ($route) => new DestinationDTO(
+                $this->airportRepository->findByIcao($route->arrival_icao),
+                $route,
+            ),
+            $routes
+        ));
 
-        $routes = array_filter($routes, fn ($route) => $route->departure_icao === $departure);
-        return array_map(function ($route) {
-            $this->airportRepository->findByIcao($route->arrival_icao);
-        }, $routes);
     }
 }

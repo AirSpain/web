@@ -44,4 +44,8 @@ class AircraftRepository implements IAircraftRepository
     public function removeAircraftById(int $aircraftId): void {
         Aircraft::where('id', $aircraftId)->firstOrFail()->delete();
     }
+
+    public function getAircraftsByType(int $aircraftTypeId): array {
+       return  Aircraft::where('aircraft_type_id', $aircraftTypeId)->orderBy('name')->get()->all();
+    }
 }

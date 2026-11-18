@@ -3,6 +3,7 @@
 namespace App\repository\interface;
 
 use App\Models\Bid;
+use Illuminate\Support\Collection;
 
 interface IBidRepository
 {
@@ -13,4 +14,6 @@ interface IBidRepository
     public function removeBid(int $id) : void;
 
     public function findBidByUserId(int $userId) : Bid | null;
+
+    public function findBiddedAircraft() : Collection ;
 }

@@ -17,8 +17,9 @@ return new class extends Migration
             $table->string('departure_icao');
             $table->string('arrival_icao');
             $table->string('user_id')->unique();
-            $table->string('callsign')->nullable();
+            $table->string('route_callsign')->nullable();
             $table->integer('airline_id');
+            $table->integer('aircraft_id')->nullable();
         });
     }
 
