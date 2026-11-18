@@ -25,4 +25,12 @@ class AirportService implements IAirportService
         }
         return $airport;
     }
+
+    public function getHubs(): array
+    {
+
+       return  array_map(function ($hub) {
+            return $hub->icao;
+        }, $this->airportRepository->findHubs());
+    }
 }

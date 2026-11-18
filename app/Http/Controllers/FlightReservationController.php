@@ -16,6 +16,7 @@ use App\service\interface\IPilotService;
 use App\service\interface\IRouteCallsignResolver;
 use App\service\interface\IRouteService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 class FlightReservationController extends Controller
@@ -59,11 +60,12 @@ class FlightReservationController extends Controller
         $departure = $this->airportService->getByIcao($bid->departure_icao);
         $arrival = $this->airportService->getByIcao($bid->arrival_icao);
         $aircraftTypes = $this->bidService->getAvailableAircraftTypes(0);
+
         return Inertia::render('DashboardFlightDispatch', [
             'departure' => AirportLocationDTO::build($departure->toArray()),
             'arrival' => AirportLocationDTO::build($arrival->toArray()),
             'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($aircraftTypes),
-            'aircrafts' => AircraftDTO::convertEntityListToDtoList($this->bidService->getAvailableAircrafts($aircraftTypes))
+            'aircrafts' => AircraftDTO::convertEntityListToDtoList($this->bidService->getAvailableAircrafts($aircraftTypes)),
         ]);
 
     }
@@ -82,16 +84,37 @@ class FlightReservationController extends Controller
 
     public function showReservationMap(Request $request)
     {
-        $request->validate([
+        $validated = $request->validate([
             'airlineId' => 'required',
+            'hub' => ['nullable', 'string', Rule::in($this->airportService->getHubs())],
         ]);
-        $this->pilotService->setPilot($request->user()->id, $request->airlineId);
 
-        $location = AirportLocationDTO::build($this->pilotService->getPilotLocation($request->user()->id, $request->airlineId)->toArray());
+        $userId = $request->user()->id;
+        $airlineId = $validated['airlineId'];
+        $hub = $validated['hub'] ?? null;
+
+        $needsHub = !$hub
+            && !$this->pilotService->userHasPilot($userId, $airlineId)
+            && !$this->airlineService->isAirlineCharter($airlineId);
+
+        if ($needsHub) {
+            return Inertia::render('DashboardHubSelector', [
+                'airlineId' => $airlineId,
+                'hubs' => $this->airportService->getHubs(),
+            ]);
+        }
+
+        $hub
+            ? $this->pilotService->setPilot($userId, $airlineId, $hub)
+            : $this->pilotService->setPilot($userId, $airlineId);
+
+        $location = AirportLocationDTO::build(
+            $this->pilotService->getPilotLocation($userId, $airlineId)->toArray()
+        );
 
         return Inertia::render('DashboardRouteReservation', [
             'defaultDeparture' => $location,
-            'airlineId' => $request->airlineId,
+            'airlineId' => $airlineId,
         ]);
     }
 

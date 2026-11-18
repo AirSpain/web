@@ -16,12 +16,12 @@ class PilotService implements IPilotService
         private IAirportRepository $airportRepository
     ) {}
 
-    public function setPilot(int $userId, int $airlineId): void
+    public function setPilot(int $userId, int $airlineId, ?string $location = null): void
     {
         $airline = $this->airlineRepository->getAirlineById($airlineId);
         $user = User::findOrFail($userId);
         if (! $this->userHasPilot($user->id, $airline->id)) {
-            $airportIcao = $user->nearest_icao;
+            $airportIcao =  $location ?? $user->nearest_icao;
             $this->airlineRepository->saveUserAtachementToAirline($airline, $user->id, $airportIcao);
         }
 
