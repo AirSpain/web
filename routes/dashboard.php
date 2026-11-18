@@ -44,7 +44,7 @@ Route::put('/admin/roles/{id}', [RoleController::class, 'editRole'])->name('role
 Route::delete('/admin/roles/{id}', [RoleController::class, 'deleteRole'])->name('roles.delete');
 Route::post('/admin/roles/assign', [UserController::class, 'roleAssignment'])->name('roles.assign');
 
-Route::get('/bid', [FlightReservationController::class, 'index'])->name('bid');
+Route::get('/flight', [FlightReservationController::class, 'index'])->name('flight');
 Route::post('/bid', [FlightReservationController::class, 'submitReservation'])->name('bid.submit');
 Route::get('/bid/map', [FlightReservationController::class, 'showReservationMap'])->name('bid.map');
 Route::get('/destinations', [FlightReservationController::class, 'getDestinations'])->name('destinations');
