@@ -12,6 +12,7 @@ import {
 } from '@cristian9751/sky-portal-component-library';
 import type { AppLinkProps, UserProps } from '@cristian9751/sky-portal-component-library';
 import { resolveComponent } from '@/lib/LibraryComponentLoader';
+import {resolveModuleComponent} from "@/utils/ModuleResolver";
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
@@ -74,7 +75,12 @@ const MainLayout = ({ children }: { children: ReactNode }) => (
 );
 
 void createInertiaApp({
-    resolve: resolveComponent,
+    resolve: (name : string ) => {
+        if(name.includes('::')) {
+            return resolveModuleComponent(name)
+        }
+        return resolveComponent(name)
+    },
 
     title: (title) => (title ? `${title} - ${appName}` : appName),
     layout: (name : string ) => name.startsWith("Dashboard") ?

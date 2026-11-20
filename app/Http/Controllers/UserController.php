@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Pipeline;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Inertia;
 use Inertia\Response;
 use Laravel\Fortify\Actions\AttemptToAuthenticate;
@@ -53,25 +54,26 @@ class UserController extends Controller
 
     public function getAccessToken(LoginRequest $request)
     {
-        $result = (new Pipeline(app()))
-            ->send($request)
-            ->through(array_filter([
-                config('fortify.limiters.login') ? null : EnsureLoginIsNotThrottled::class,
-                config('fortify.lowercase_usernames') ? CanonicalizeUsername::class : null,
-                AttemptToAuthenticate::class,
-            ]))
-            ->then(fn () => Auth::guard(config('fortify.guard'))->user());
+        $credential = mb_strtolower($request->input('credential'));
 
-        if (! $result instanceof User) {
-            abort(401);
+        $user = User::where('email', $credential)
+            ->orWhere('pilot_number', $credential)
+            ->first();
 
+        if (! $user || ! Hash::check($request->input('password'), $user->password)) {
+            return response()->json([
+                'message' => 'Las credenciales no son correctas.',
+            ], 401);
         }
-        $token = $result->createToken($request->input('device_name', 'api'))->plainTextToken;
+
+        $token = $user->createToken($request->input('device_name', 'xsn-acars'))->plainTextToken;
 
         return response()->json([
             'access_token' => $token,
+            'user' => $user,
         ]);
     }
+
 
     public function userAdministration(Request $request)
     {
