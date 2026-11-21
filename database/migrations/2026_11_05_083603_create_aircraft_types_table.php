@@ -19,23 +19,33 @@ return new class extends Migration
             $table->string('iata_code', 3)->nullable();      // Código IATA de tipo (32N, 738...)
 
             // Clasificación
-            $table->string('category', 20);                  // regional | narrowbody | widebody
+            $table->string('category', 1);                  // A | B | C | D | E
             $table->char('wake_category', 1);                // L | M | H | J
             $table->boolean('is_freighter')->default(false);
+
+
+            //Equipamiento
+            $table->string('equipmenmt');
+            $table->string('transponder_type', 1);
+            $table->string('pbn', 30)->nullable();
+            $table->string("extra")->nullable();
+
+
 
             // Motores
             $table->string('engine_type', 20)->default('turbofan'); // turbofan | turboprop
             $table->unsignedTinyInteger('engine_count');
             $table->string('engine_models')->nullable();
 
-            // Rendimiento
-            $table->unsignedInteger('mtow_kg');
+            // Rendimiento y capacidad
             $table->unsignedInteger('max_range_km');
             $table->unsignedSmallInteger('cruise_speed_kts');
             $table->decimal('cruise_mach', 3, 2)->nullable();
             $table->unsignedInteger('service_ceiling_ft');
-
-            // Capacidad
+            $table->unsignedInteger('mzfw');
+            $table->unsignedInteger('mtow_kg');
+            $table->unsignedInteger('mlw');
+            $table->unsignedInteger('oew')->nullable();
             $table->unsignedSmallInteger('typical_seats')->nullable();
             $table->unsignedSmallInteger('max_seats')->nullable();
             $table->unsignedInteger('max_payload_kg')->nullable();

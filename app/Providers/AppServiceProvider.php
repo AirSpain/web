@@ -19,20 +19,24 @@ use App\service\impl\AircraftTradingService;
 use App\service\impl\AirlineService;
 use App\service\impl\AirportService;
 use App\service\impl\BidService;
+use App\service\impl\FlightDisptachService;
 use App\service\impl\PilotService;
 use App\service\impl\RoleService;
 use App\service\impl\RouteCallsignFromPilotNumber;
 use App\service\impl\RouteCallsignFromRouteNumber;
 use App\service\impl\RouteCallsignResolver;
 use App\service\impl\RouteService;
+use App\service\impl\SimBriefService;
 use App\service\interface\IAircraftTradingService;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
 use App\service\interface\IBidService;
+use App\service\interface\IFlightDispatchService;
 use App\service\interface\IPilotService;
 use App\service\interface\IRoleService;
 use App\service\interface\IRouteCallsignResolver;
 use App\service\interface\IRouteService;
+use App\service\interface\ISimbriefService;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +70,9 @@ class AppServiceProvider extends ServiceProvider
             $app->make(RouteCallsignFromRouteNumber::class),
             $app->make(RouteCallsignFromPilotNumber::class),
         ]));
+        $this->app->singleton(ISimbriefService::class, SimBriefService::class);
+        $this->app->singleton(IFlightDispatchService::class, FlightDisptachService::class);
+
     }
 
     /**

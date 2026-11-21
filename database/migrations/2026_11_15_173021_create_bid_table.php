@@ -21,6 +21,7 @@ return new class extends Migration
             $table->string('route_callsign')->nullable();
             $table->integer('airline_id');
             $table->integer('aircraft_id')->nullable();
+            $table->integer('ofp_id')->nullable();
         });
     }
 

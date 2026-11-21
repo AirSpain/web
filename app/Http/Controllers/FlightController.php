@@ -12,6 +12,7 @@ use App\Models\User;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
 use App\service\interface\IBidService;
+use App\service\interface\IFlightDispatchService;
 use App\service\interface\IPilotService;
 use App\service\interface\IRouteCallsignResolver;
 use App\service\interface\IRouteService;
@@ -19,7 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
-class FlightReservationController extends Controller
+class FlightController extends Controller
 {
     private IPilotService $pilotService;
 
@@ -38,7 +39,8 @@ class FlightReservationController extends Controller
         IAirportService $airportService,
         IBidService $bidService,
         IRouteCallsignResolver $callsignResolver,
-        IRouteService $routeService
+        IRouteService $routeService,
+        IFlightDispatchService $flightDispatchService,
     ) {
         $this->pilotService = $pilotService;
         $this->airlineService = $airlineService;
@@ -46,6 +48,7 @@ class FlightReservationController extends Controller
         $this->bidService = $bidService;
         $this->callsignResolver = $callsignResolver;
         $this->routeService = $routeService;
+        $this->flightDispatchService = $flightDispatchService;
     }
 
     public function index(Request $request)
@@ -60,12 +63,13 @@ class FlightReservationController extends Controller
         $departure = $this->airportService->getByIcao($bid->departure_icao);
         $arrival = $this->airportService->getByIcao($bid->arrival_icao);
         $aircraftTypes = $this->bidService->getAvailableAircraftTypes(0);
-
+        $ofp = $this->flightDispatchService->getOfp($bid);
         return Inertia::render('DashboardFlightDispatch', [
             'departure' => AirportLocationDTO::build($departure->toArray()),
             'arrival' => AirportLocationDTO::build($arrival->toArray()),
             'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($aircraftTypes),
             'aircrafts' => AircraftDTO::convertEntityListToDtoList($this->bidService->getAvailableAircrafts($aircraftTypes)),
+            'ofp' => $ofp,
         ]);
 
     }
@@ -93,9 +97,9 @@ class FlightReservationController extends Controller
         $airlineId = $validated['airlineId'];
         $hub = $validated['hub'] ?? null;
 
-        $needsHub = !$hub
-            && !$this->pilotService->userHasPilot($userId, $airlineId)
-            && !$this->airlineService->isAirlineCharter($airlineId);
+        $needsHub = ! $hub
+            && ! $this->pilotService->userHasPilot($userId, $airlineId)
+            && ! $this->airlineService->isAirlineCharter($airlineId);
 
         if ($needsHub) {
             return Inertia::render('DashboardHubSelector', [
@@ -145,5 +149,31 @@ class FlightReservationController extends Controller
         return redirect()->action(
             [self::class, 'index'],
         );
+    }
+
+    public function dispatchBid(Request $request)
+    {
+        $validated = $request->validate([
+            'aircraftId' => ['required', 'integer'],
+        ]);
+
+        $bid = $this->bidService->getBidByUserId($request->user()->id);
+
+        $dispatchableData = $this->flightDispatchService->dispatch(
+            (int) $validated['aircraftId'],
+            $bid
+        );
+
+        return response()->json($dispatchableData);
+    }
+
+    public function showOfp(Request $request)
+    {
+        $bid = $this->bidService->getBidByUserId($request->user()->id);
+        $ofp = $this->flightDispatchService->getOfp($bid);
+
+        return $ofp
+            ? response()->json($ofp)
+            : response()->json(['message' => 'OFP no disponible'], 404);
     }
 }

@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['departure_icao', 'arrival_icao', 'user_id', 'airline_id', 'route_callsign', 'aircraft_id'])]
+#[Fillable(['departure_icao', 'arrival_icao', 'user_id', 'airline_id', 'route_callsign', 'aircraft_id', 'ofp_id'])]
 class Bid extends Model
 {
 
@@ -18,6 +18,7 @@ class Bid extends Model
         'airline_id',
         'route_callsign',
         'aircraft_id',
+        'ofp_id'
     ];
 
     public function departure(): BelongsTo

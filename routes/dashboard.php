@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\AircraftController;
 use App\Http\Controllers\AirlineController;
-use App\Http\Controllers\FlightReservationController;
+use App\Http\Controllers\FlightController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RouteController;
 use App\Http\Controllers\UserController;
@@ -44,8 +44,10 @@ Route::put('/admin/roles/{id}', [RoleController::class, 'editRole'])->name('role
 Route::delete('/admin/roles/{id}', [RoleController::class, 'deleteRole'])->name('roles.delete');
 Route::post('/admin/roles/assign', [UserController::class, 'roleAssignment'])->name('roles.assign');
 
-Route::get('/flight', [FlightReservationController::class, 'index'])->name('flight');
-Route::post('/bid', [FlightReservationController::class, 'submitReservation'])->name('bid.submit');
-Route::get('/bid/map', [FlightReservationController::class, 'showReservationMap'])->name('bid.map');
-Route::get('/destinations', [FlightReservationController::class, 'getDestinations'])->name('destinations');
-Route::get('/airport-location', [FlightReservationController::class, 'getAirportLocation'])->name('airport-location');
+Route::get('/flight', [FlightController::class, 'index'])->name('flight');
+Route::post('/bid', [FlightController::class, 'submitReservation'])->name('bid.submit');
+Route::get('/bid/map', [FlightController::class, 'showReservationMap'])->name('bid.map');
+Route::get('/destinations', [FlightController::class, 'getDestinations'])->name('destinations');
+Route::get('/airport-location', [FlightController::class, 'getAirportLocation'])->name('airport-location');
+Route::post('/bid/dispatch', [FlightController::class, 'dispatchBid'])->name('bid.dispatch');
+Route::get('/bid/ofp', [FlightController::class, 'showOfp']);

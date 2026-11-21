@@ -1,22 +1,102 @@
-import type {AirportLocation, Aircraft, AircraftType} from "@cristian9751/sky-portal-component-library";
-import { FlightDispatch} from "@cristian9751/sky-portal-component-library"
-export default function DashboardFlightDispatch({departure, arrival, aircrafts, aircraftTypes} : {
-    departure: AirportLocation
-    arrival: AirportLocation
-    aircrafts: Aircraft[]
-    aircraftTypes : AircraftType[]
+
+import {
+    AirportLocation,
+    Aircraft,
+    AircraftType,
+    DispatchableData,
+    SimbriefOfp
+} from "@cristian9751/sky-portal-component-library";
+
+import { FlightDispatch } from "@cristian9751/sky-portal-component-library";
+import { useState } from "react";
+
+type Props = {
+    departure: AirportLocation;
+    arrival: AirportLocation;
+    aircrafts: Aircraft[];
+    aircraftTypes: AircraftType[];
+    ofp?: SimbriefOfp | null,
+};
+
+export default function DashboardFlightDispatch({
+                                                    departure,
+                                                    arrival,
+                                                    aircrafts,
+                                                    aircraftTypes,
+                                                    ofp: initialOfp
+                                                }: Props) {
+    const [dispatchableData, setDispatchableData] =
+        useState<DispatchableData | undefined>(undefined);
+    const [ofp, setOfp] = useState<SimbriefOfp | null>(initialOfp);
+    const onDispatch = async (
+        aircraftId: string,
+        alternates: string[]
+    ): Promise<void> => {
+        const getXsrfToken = () => {
+            const cookie = document.cookie
+                .split('; ')
+                .find(row => row.startsWith('XSRF-TOKEN='));
+
+            return cookie
+                ? decodeURIComponent(cookie.split('=')[1])
+                : '';
+        };
+        const response = await fetch('/dashboard/bid/dispatch', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest',
+                'X-XSRF-TOKEN': getXsrfToken(),
+            },
+            credentials: 'same-origin',
+            body: JSON.stringify({
+                aircraftId: Number(aircraftId),
+                alternates,
+            }),
+        });
 
 
-} ) {
-    const onDispatch = (aircraftId : string, alternates: string[])=>
-        new Promise<void>((resolve, reject) => {
+        if (!response.ok) {
+            const error = await response.json().catch(() => null);
+            throw new Error(
+                error?.message ?? `Error al despachar el vuelo (${response.status})`
+            );
+        }
 
-        })
-    return <FlightDispatch
-        departure={departure}
-        arrival={arrival}
-        aircrafts={aircrafts}
-        aircraftTypes={aircraftTypes}
-        onDispatch={onDispatch}
-    />
+        const data: DispatchableData = await response.json();
+
+        console.log("DispatchableData:", data);
+
+        setDispatchableData(data);
+    };
+
+    const onFetchOfp = async (): Promise<void> => {
+        // El XML puede tardar un momento en estar disponible tras cerrarse el popup
+        for (let attempt = 0; attempt < 3; attempt++) {
+            const response = await fetch('/dashboard/bid/ofp', {
+                headers: { Accept: 'application/json' },
+                credentials: 'same-origin',
+            });
+            if (response.ok) {
+                setOfp(await response.json());
+                return;
+            }
+            await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
+        // Tras los tres intentos no hay plan: el usuario cerró el popup sin generarlo
+    };
+
+    return (
+        <FlightDispatch
+            departure={departure}
+            arrival={arrival}
+            aircrafts={aircrafts}
+            aircraftTypes={aircraftTypes}
+            onDispatch={onDispatch}
+            dispatchableData={dispatchableData}
+            onFetchOfp={onFetchOfp}
+            ofp={ofp}
+        />
+    );
 }

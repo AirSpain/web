@@ -14,6 +14,10 @@ return [
     |
     */
 
+    'simbrief' => [
+        'key'         => env('SIMBRIEF_API_KEY'),
+        'output_page' => env('SIMBRIEF_OUTPUT_PAGE', 'http://airspain-web.test/dashboard/flight'),
+    ],
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
