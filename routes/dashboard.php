@@ -51,3 +51,4 @@ Route::get('/destinations', [FlightController::class, 'getDestinations'])->name(
 Route::get('/airport-location', [FlightController::class, 'getAirportLocation'])->name('airport-location');
 Route::post('/bid/dispatch', [FlightController::class, 'dispatchBid'])->name('bid.dispatch');
 Route::get('/bid/ofp', [FlightController::class, 'showOfp']);
+Route::post('/bid/cancel', [FlightController::class, 'cancelBid'])->name('bid.cancel');

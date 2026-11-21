@@ -9,6 +9,7 @@ import {
 
 import { FlightDispatch } from "@cristian9751/sky-portal-component-library";
 import { useState } from "react";
+import {router} from "@inertiajs/react";
 
 type Props = {
     departure: AirportLocation;
@@ -97,6 +98,12 @@ export default function DashboardFlightDispatch({
             dispatchableData={dispatchableData}
             onFetchOfp={onFetchOfp}
             ofp={ofp}
+            onDeleteBid={() => new Promise<void>((resolve, reject) => {
+                router.post('/dashboard/bid/cancel', {}, {
+                    onSuccess: () => resolve(),
+                    onError: (errors) => reject(errors)
+                })
+            })}
         />
     );
 }

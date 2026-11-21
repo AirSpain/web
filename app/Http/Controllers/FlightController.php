@@ -176,4 +176,9 @@ class FlightController extends Controller
             ? response()->json($ofp)
             : response()->json(['message' => 'OFP no disponible'], 404);
     }
-}
+
+    public function cancelBid(Request $request) {
+        $this->bidService->removeBidByUserId($request->user()->id);
+        return back();
+    }
+ }

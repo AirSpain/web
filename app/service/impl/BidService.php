@@ -78,4 +78,9 @@ class BidService implements IBidService
 
         return $aircrafts;
     }
+
+    public function removeBidByUserId(int $userId) : void {
+        $bid = $this->bidRepository->findBidByUserId($userId);
+        $this->bidRepository->removeBid($bid->id);
+    }
 }

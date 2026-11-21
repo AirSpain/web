@@ -16,4 +16,6 @@ interface IBidService
     public function getAvailableAircraftTypes(float $distance ) : array;
 
     public function getAvailableAircrafts(array $aircraftTypes): array;
+
+    public function removeBidByUserId(int $userId) : void;
 }
