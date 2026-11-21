@@ -14,6 +14,7 @@ return new class extends Migration
         Schema::create('bids', function (Blueprint $table) {
             $table->id();
             $table->timestamps();
+            $table->index('created_at');
             $table->string('departure_icao');
             $table->string('arrival_icao');
             $table->string('user_id')->unique();

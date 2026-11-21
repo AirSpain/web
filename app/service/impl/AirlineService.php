@@ -3,6 +3,7 @@
 namespace App\service\impl;
 
 use App\dto\DestinationDTO;
+use App\dto\RouteDTO;
 use App\Exceptions\AirlineNameAlreadyExistsException;
 use App\Exceptions\CallsignAlreadyExistsException;
 use App\Models\Airline;
@@ -175,14 +176,14 @@ class AirlineService implements IAirlineService
         }
         $routes = array_filter(
             $this->routeService->getRoutesByAirline($airlineId),
-            fn ($route) => $route->departure_icao === $departure
+            fn ($route) => $route->departure_icao == $departure
         );
         return array_values(array_map(
-            fn ($route) => new DestinationDTO(
-                $this->airportRepository->findByIcao($route->arrival_icao),
-                $route,
+            fn (RouteDTO $route) => new DestinationDTO(
+                $this->airportRepository->findByIcao($route->arrival),
+                $route
             ),
-            $routes
+            RouteDTO::convertEntityListToDTOList($routes)
         ));
 
     }

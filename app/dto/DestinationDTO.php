@@ -8,6 +8,6 @@ class DestinationDTO
 {
     public function __construct(
         public readonly Airport $airport,
-        public readonly ?Route $route = null,
+        public readonly ?RouteDTO $route = null,
     ) {}
 }
