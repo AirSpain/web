@@ -54,11 +54,16 @@ class UserController extends Controller
 
     public function getAccessToken(LoginRequest $request)
     {
-        $credential = mb_strtolower($request->input('credential'));
+        $credential = trim((string) $request->input('credential'));
 
-        $user = User::where('email', $credential)
-            ->orWhere('pilot_number', $credential)
-            ->first();
+        if (filter_var($credential, FILTER_VALIDATE_EMAIL)) {
+            $user = User::where('email', mb_strtolower($credential))->first();
+        } else {
+            $pilotNumber = ltrim($credential, '0');
+            $pilotNumber = $pilotNumber === '' ? '0' : $pilotNumber;
+
+            $user = User::where('pilot_number', $pilotNumber)->first();
+        }
 
         if (! $user || ! Hash::check($request->input('password'), $user->password)) {
             return response()->json([
