@@ -32,6 +32,7 @@ class FlightDisptachService implements IFlightDispatchService
         $signedData =  $this->simbrief->sign(
             $aircraftType,
             $aircraft->registration,
+            $bid->route_callsign,
             $bid->departure_icao,
             $bid->arrival_icao,
             $alternates

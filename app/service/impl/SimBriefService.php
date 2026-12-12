@@ -12,7 +12,7 @@ class SimBriefService implements ISimbriefService
 
     private const OFP_XML_URL = 'https://www.simbrief.com/ofp/flightplans/xml/%s.xml';
 
-    public function sign(AircraftType $aircraftType, string $aircraftRegistration, string $orig, string $dest, array $alternates = []): array
+    public function sign(AircraftType $aircraftType, string $aircraftRegistration, string $callsign,  string $orig, string $dest, array $alternates = []): array
     {
         $orig = strtoupper(trim($orig));
         $dest = strtoupper(trim($dest));
@@ -32,6 +32,9 @@ class SimBriefService implements ISimbriefService
             ),
             'units' => 'KGS',
             'reg' => $aircraftRegistration,
+            'callsign' => strtoupper(trim($callsign)),
+            'airline' => strtoupper(trim(substr($callsign, 0, 3))),
+            'fltnum' => substr($callsign, 3),
         ];
         $alternates = array_values(array_unique(array_filter(
             array_map(fn ($icao) => strtoupper(trim((string) $icao)), $alternates)
