@@ -27,6 +27,8 @@ use App\service\impl\RouteCallsignFromRouteNumber;
 use App\service\impl\RouteCallsignResolver;
 use App\service\impl\RouteService;
 use App\service\impl\SimBriefService;
+use App\service\impl\SimConnectPairingService;
+use App\service\impl\SimConnectTrackingService;
 use App\service\interface\IAircraftTradingService;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
@@ -37,9 +39,14 @@ use App\service\interface\IRoleService;
 use App\service\interface\IRouteCallsignResolver;
 use App\service\interface\IRouteService;
 use App\service\interface\ISimbriefService;
+use App\service\interface\ISimConnectPairingService;
+use App\service\interface\ISimConnectTrackingService;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Sanctum\Sanctum;
@@ -72,6 +79,8 @@ class AppServiceProvider extends ServiceProvider
         ]));
         $this->app->singleton(ISimbriefService::class, SimBriefService::class);
         $this->app->singleton(IFlightDispatchService::class, FlightDisptachService::class);
+        $this->app->singleton(ISimConnectPairingService::class, SimConnectPairingService::class);
+        $this->app->singleton(ISimConnectTrackingService::class, SimConnectTrackingService::class);
 
     }
 
@@ -83,6 +92,26 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
 
         Sanctum::usePersonalAccessTokenModel(AccessToken::class);
+
+        $this->configureSimConnectRateLimits();
+    }
+
+    /**
+     * AirSpainSimConnect: guessing pairing codes is limited per IP; each PC and each pilot get a sane ceiling.
+     */
+    protected function configureSimConnectRateLimits(): void
+    {
+        $tooMany = fn (Request $request, array $headers) => response()->json([
+            'error' => 'too_many_attempts',
+            'retry_after_s' => (int) ($headers['Retry-After'] ?? 60),
+        ], 429, $headers);
+
+        RateLimiter::for('simconnect-pair', fn (Request $request) => [
+            Limit::perMinute(5)->by('simconnect-pair-m:'.$request->ip())->response($tooMany),
+            Limit::perHour(30)->by('simconnect-pair-h:'.$request->ip())->response($tooMany),
+        ]);
+        RateLimiter::for('simconnect-device', fn (Request $request) => Limit::perMinute(300)->by('simconnect-device:'.$request->user()?->getKey())->response($tooMany));
+        RateLimiter::for('simconnect-codes', fn (Request $request) => Limit::perMinutes(10, 5)->by('simconnect-codes:'.$request->user()?->getKey())->response($tooMany));
     }
 
     /**

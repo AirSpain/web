@@ -10,6 +10,8 @@ import {
 import { FlightDispatch } from "@cristian9751/sky-portal-component-library";
 import { useState } from "react";
 import {router} from "@inertiajs/react";
+import StartFlightPanel from "@/components/simconnect/StartFlightPanel";
+import type { SimConnectProps } from "@/components/simconnect/simconnect";
 
 type Props = {
     departure: AirportLocation;
@@ -17,6 +19,7 @@ type Props = {
     aircrafts: Aircraft[];
     aircraftTypes: AircraftType[];
     ofp?: SimbriefOfp | null,
+    simconnect?: SimConnectProps,
 };
 
 export default function DashboardFlightDispatch({
@@ -24,7 +27,8 @@ export default function DashboardFlightDispatch({
                                                     arrival,
                                                     aircrafts,
                                                     aircraftTypes,
-                                                    ofp: initialOfp
+                                                    ofp: initialOfp,
+                                                    simconnect
                                                 }: Props) {
     const [dispatchableData, setDispatchableData] =
         useState<DispatchableData | undefined>(undefined);
@@ -89,6 +93,7 @@ export default function DashboardFlightDispatch({
     };
 
     return (
+        <>
         <FlightDispatch
             departure={departure}
             arrival={arrival}
@@ -105,5 +110,12 @@ export default function DashboardFlightDispatch({
                 })
             })}
         />
+        {/* AirSpainSimConnect: bottom right, on the side opposite "Eliminar Reserva". */}
+        {simconnect && (
+            <div className="mt-4 flex justify-end">
+                <StartFlightPanel simconnect={simconnect} dispatched={simconnect.dispatched || ofp != null} />
+            </div>
+        )}
+        </>
     );
 }

@@ -5,6 +5,7 @@ use App\Http\Controllers\AirlineController;
 use App\Http\Controllers\FlightController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\RouteController;
+use App\Http\Controllers\SimConnect\SimConnectDashboardController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -52,3 +53,15 @@ Route::get('/airport-location', [FlightController::class, 'getAirportLocation'])
 Route::post('/bid/dispatch', [FlightController::class, 'dispatchBid'])->name('bid.dispatch');
 Route::get('/bid/ofp', [FlightController::class, 'showOfp']);
 Route::post('/bid/cancel', [FlightController::class, 'cancelBid'])->name('bid.cancel');
+
+// AirSpainSimConnect: pairing, the pilot's PCs, Start flight and the flight's status (JSON for the flight page).
+Route::prefix('simconnect')->name('simconnect.')->group(function () {
+    Route::post('/pairing-code', [SimConnectDashboardController::class, 'pairingCode'])->middleware('throttle:simconnect-codes')->name('pairing-code');
+    Route::get('/devices', [SimConnectDashboardController::class, 'devices'])->name('devices');
+    Route::delete('/devices/{device}', [SimConnectDashboardController::class, 'revokeDevice'])->whereNumber('device')->name('devices.revoke');
+    Route::post('/start-flight', [SimConnectDashboardController::class, 'startFlight'])->name('start-flight');
+    Route::get('/trackings/current', [SimConnectDashboardController::class, 'current'])->name('trackings.current');
+    Route::get('/trackings/{tracking}', [SimConnectDashboardController::class, 'show'])->name('trackings.show');
+    Route::post('/trackings/{tracking}/cancel', [SimConnectDashboardController::class, 'cancel'])->name('trackings.cancel');
+    Route::post('/trackings/{tracking}/finish', [SimConnectDashboardController::class, 'finish'])->name('trackings.finish');
+});
