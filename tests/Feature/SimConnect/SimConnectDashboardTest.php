@@ -2,7 +2,6 @@
 
 use App\Models\FlightTracking;
 use App\Models\SimPairingCode;
-use App\service\impl\SimConnectTexts;
 
 require_once __DIR__.'/helpers.php';
 
@@ -154,21 +153,27 @@ it('keeps each pilot to their own flights', function () {
     $this->actingAs(simUser())->postJson("/dashboard/simconnect/trackings/{$id}/cancel")->assertNotFound();
 });
 
-it('gives the flight page its SimConnect texts from the lang JSON files', function () {
-    app()->setLocale('es');
-    $texts = SimConnectTexts::current();
-    expect($texts['start_flight'])->toBe('Iniciar vuelo');
-    app()->setLocale('en');
-    expect(SimConnectTexts::current()['start_flight'])->toBe('Start flight');
-    app()->setLocale('fr');
-    expect(SimConnectTexts::current()['start_flight'])->toBe('Démarrer le vol');
-    app()->setLocale('de');
-    expect(SimConnectTexts::current()['start_flight'])->toBe('Flug starten');
-    // Every key exists in the four languages.
+it('has every text of the SimConnect screens in the four languages', function () {
+    // Keys written as T('key') in resources/js/components/simconnect, plus the ones built at run time.
+    $keys = ['phase', 'completed', 'cancelled', 'abandoned', 'failed_generic', 'failed_listener_offline', 'failed_sim_not_running',
+        'error_listener_offline', 'error_sim_not_running', 'error_not_dispatched'];
+    foreach (['preflight', 'pushback', 'taxi_out', 'takeoff', 'climb', 'cruise', 'descent', 'approach', 'landing', 'taxi_in', 'arrived'] as $phase) {
+        $keys[] = "phase_{$phase}";
+    }
+    foreach (glob(resource_path('js/components/simconnect/*.tsx')) as $file) {
+        preg_match_all("/\\bT\\('([a-z_]+)'/", file_get_contents($file), $m);
+        $keys = array_merge($keys, $m[1]);
+    }
+    $keys = array_unique($keys);
+    expect(count($keys))->toBeGreaterThan(40);
+
     foreach (['es', 'en', 'fr', 'de'] as $locale) {
         $json = json_decode(file_get_contents(lang_path("{$locale}.json")), true);
-        foreach (SimConnectTexts::KEYS as $key) {
-            expect($json)->toHaveKey($key);
+        foreach ($keys as $key) {
+            expect($json)->toHaveKey("simconnect.{$key}");
+            expect(trim($json["simconnect.{$key}"]))->not->toBe('', "simconnect.{$key} is empty in {$locale}.json");
         }
     }
+    expect(json_decode(file_get_contents(lang_path('es.json')), true)['simconnect.start_flight'])->toBe('Iniciar vuelo');
+    expect(json_decode(file_get_contents(lang_path('en.json')), true)['simconnect.start_flight'])->toBe('Start flight');
 });

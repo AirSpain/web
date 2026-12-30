@@ -10,7 +10,6 @@ use App\dto\AirportLocationDTO;
 use App\dto\DestinationDTO;
 use App\Models\SimDevice;
 use App\Models\User;
-use App\service\impl\SimConnectTexts;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
 use App\service\interface\IBidService;
@@ -88,7 +87,6 @@ class FlightController extends Controller
             'dispatched' => $dispatched,
             'hasDevice' => SimDevice::where('user_id', $user->id)->whereNull('revoked_at')->exists(),
             'tracking' => $open ? $this->simConnect->describe($open) : null,
-            'texts' => SimConnectTexts::current(),
         ];
     }
 

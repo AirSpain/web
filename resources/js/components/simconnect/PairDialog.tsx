@@ -1,14 +1,21 @@
+import {
+    Button,
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from '@cristian9751/sky-portal-component-library';
+import { Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Spinner } from '@/components/ui/spinner';
-import { api, SimDevice, text } from './simconnect';
+import { useSimConnectText } from './i18n';
+import { api, type SimDevice } from './simconnect';
 
 type Props = {
     open: boolean;
     onOpenChange: (open: boolean) => void;
-    texts: Record<string, string>;
-    /** A new PC appeared with this name. */
+    /** A new PC appeared: it is already paired. */
     onPaired: (device: SimDevice) => void;
 };
 
@@ -16,26 +23,27 @@ type Props = {
  * Shows a one-time code to type in AirSpainSimConnect, counts down its 5 minutes, and notices the
  * moment the PC pairs (the pilot never types a password in the listener).
  */
-export default function PairDialog({ open, onOpenChange, texts, onPaired }: Props) {
-    const T = (key: string, params?: Record<string, string>) => text(texts, key, params);
+export default function PairDialog({ open, onOpenChange, onPaired }: Props) {
+    const T = useSimConnectText();
     const [code, setCode] = useState<string | null>(null);
-    const [expiresAt, setExpiresAt] = useState<number>(0);
-    const [now, setNow] = useState<number>(Date.now());
+    const [expiresAt, setExpiresAt] = useState(0);
+    const [now, setNow] = useState(Date.now());
     const [paired, setPaired] = useState<SimDevice | null>(null);
-    const [error, setError] = useState<string | null>(null);
+    const [error, setError] = useState(false);
     const known = useRef<Set<number> | null>(null);
 
     const newCode = async () => {
-        setError(null);
+        setError(false);
         setCode(null);
-        const r = await api<{ code: string; expires_in_s: number }>('POST', '/dashboard/simconnect/pairing-code');
-        if (r.status !== 201) {
-            setError(T('error_generic'));
+        const r = await api<{ code: string; expires_in_s: number }>('POST', '/dashboard/simconnect/pairing-code').catch(() => null);
+        if (!r || r.status !== 201) {
+            setError(true);
 
             return;
         }
         setCode(r.data.code);
         setExpiresAt(Date.now() + r.data.expires_in_s * 1000);
+        setNow(Date.now());
     };
 
     useEffect(() => {
@@ -61,8 +69,8 @@ export default function PairDialog({ open, onOpenChange, texts, onPaired }: Prop
             if (known.current === null) {
                 return;
             }
-            const r = await api<{ devices: SimDevice[] }>('GET', '/dashboard/simconnect/devices');
-            const fresh = (r.data.devices ?? []).find((d) => !known.current!.has(d.id));
+            const r = await api<{ devices: SimDevice[] }>('GET', '/dashboard/simconnect/devices').catch(() => null);
+            const fresh = (r?.data.devices ?? []).find((d) => !known.current!.has(d.id));
             if (fresh) {
                 setPaired(fresh);
                 setTimeout(() => {
@@ -90,26 +98,32 @@ export default function PairDialog({ open, onOpenChange, texts, onPaired }: Prop
                     <DialogDescription>{T('pair_intro')}</DialogDescription>
                 </DialogHeader>
 
-                <div className="flex flex-col items-center gap-3 py-4">
+                <div className="flex min-h-32 flex-col items-center justify-center gap-3 py-4">
                     {paired ? (
-                        <p className="text-lg font-semibold text-green-600">{T('pair_done', { name: paired.name })}</p>
+                        <p className="text-lg font-semibold text-primary" role="status">
+                            {T('pair_done', { name: paired.name })}
+                        </p>
+                    ) : error ? (
+                        <p className="text-sm text-destructive" role="alert">
+                            {T('error_generic')}
+                        </p>
                     ) : code === null ? (
-                        error ? <p className="text-sm text-red-600">{error}</p> : <Spinner />
+                        <Loader2 className="size-6 animate-spin text-muted-foreground" aria-label={T('loading')} />
                     ) : (
                         <>
                             <p
-                                className={`font-mono text-4xl font-bold tracking-widest select-all ${expired ? 'text-muted-foreground line-through' : ''}`}
-                                aria-label={code}
+                                className={`select-all font-mono text-4xl font-bold tracking-widest ${expired ? 'text-muted-foreground line-through' : ''}`}
+                                data-testid="simconnect-pairing-code"
                             >
                                 {code}
                             </p>
                             {expired ? (
-                                <p className="text-sm text-red-600">{T('pair_expired')}</p>
+                                <p className="text-sm text-destructive">{T('pair_expired')}</p>
                             ) : (
                                 <>
-                                    <p className="text-muted-foreground text-sm">{T('pair_expires', { time: mmss })}</p>
-                                    <p className="text-muted-foreground flex items-center gap-2 text-sm">
-                                        <Spinner className="size-3" /> {T('pair_waiting')}
+                                    <p className="text-sm text-muted-foreground">{T('pair_expires', { time: mmss })}</p>
+                                    <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <Loader2 className="size-3 animate-spin" /> {T('pair_waiting')}
                                     </p>
                                 </>
                             )}
@@ -118,7 +132,7 @@ export default function PairDialog({ open, onOpenChange, texts, onPaired }: Prop
                 </div>
 
                 <DialogFooter>
-                    {expired && !paired && (
+                    {(expired || error) && !paired && (
                         <Button variant="outline" onClick={() => void newCode()}>
                             {T('pair_new_code')}
                         </Button>

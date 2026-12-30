@@ -11,7 +11,7 @@ import { FlightDispatch } from "@cristian9751/sky-portal-component-library";
 import { useState } from "react";
 import {router} from "@inertiajs/react";
 import StartFlightPanel from "@/components/simconnect/StartFlightPanel";
-import type { SimConnectProps } from "@/components/simconnect/simconnect";
+import { isOpen, type SimConnectProps } from "@/components/simconnect/simconnect";
 
 type Props = {
     departure: AirportLocation;
@@ -92,8 +92,20 @@ export default function DashboardFlightDispatch({
         // Tras los tres intentos no hay plan: el usuario cerró el popup sin generarlo
     };
 
+    const deleteBid = () => new Promise<void>((resolve, reject) => {
+        router.post('/dashboard/bid/cancel', {}, {
+            onSuccess: () => resolve(),
+            onError: (errors) => reject(errors)
+        })
+    });
+
+    // AirSpainSimConnect: once the flight is dispatched, the bottom row has "Eliminar reserva" on the
+    // left and "Iniciar vuelo" on the right (StartFlightPanel). Before that, FlightDispatch shows its own row.
+    const withStartFlight = simconnect !== undefined
+        && (ofp != null || (simconnect.tracking !== null && isOpen(simconnect.tracking.status)));
+
     return (
-        <>
+        <div className="grid gap-4">
         <FlightDispatch
             departure={departure}
             arrival={arrival}
@@ -103,19 +115,9 @@ export default function DashboardFlightDispatch({
             dispatchableData={dispatchableData}
             onFetchOfp={onFetchOfp}
             ofp={ofp}
-            onDeleteBid={() => new Promise<void>((resolve, reject) => {
-                router.post('/dashboard/bid/cancel', {}, {
-                    onSuccess: () => resolve(),
-                    onError: (errors) => reject(errors)
-                })
-            })}
+            onDeleteBid={withStartFlight ? undefined : deleteBid}
         />
-        {/* AirSpainSimConnect: bottom right, on the side opposite "Eliminar Reserva". */}
-        {simconnect && (
-            <div className="mt-4 flex justify-end">
-                <StartFlightPanel simconnect={simconnect} dispatched={simconnect.dispatched || ofp != null} />
-            </div>
-        )}
-        </>
+        {withStartFlight && simconnect && <StartFlightPanel simconnect={simconnect} onDeleteBid={deleteBid} />}
+        </div>
     );
 }

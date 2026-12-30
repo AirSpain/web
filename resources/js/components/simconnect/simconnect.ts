@@ -26,25 +26,14 @@ export type SimTracking = {
     needs_review: boolean;
 };
 
-/** Sent by FlightController@index as the "simconnect" prop. Texts come from lang/{locale}.json ("simconnect.*"). */
+/** Sent by FlightController@index as the "simconnect" prop. The texts are in i18n.ts. */
 export type SimConnectProps = {
     dispatched: boolean;
     hasDevice: boolean;
     tracking: SimTracking | null;
-    texts: Record<string, string>;
 };
 
 export const isOpen = (s: TrackingStatus) => s === 'requested' || s === 'active' || s === 'finish_requested';
-
-/** A text with ":name" style placeholders replaced. Falls back to the key, never crashes. */
-export function text(texts: Record<string, string>, key: string, params: Record<string, string> = {}): string {
-    let s = texts[key] ?? key;
-    for (const [k, v] of Object.entries(params)) {
-        s = s.split(`:${k}`).join(v);
-    }
-
-    return s;
-}
 
 const xsrf = (): string => {
     const cookie = document.cookie.split('; ').find((row) => row.startsWith('XSRF-TOKEN='));
