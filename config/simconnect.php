@@ -2,11 +2,11 @@
 
 /*
 |--------------------------------------------------------------------------
-| AirSpainSimConnect
+| AirSpain ACARS
 |--------------------------------------------------------------------------
 |
 | Settings for the simulator listener API (routes/api.php) and the "Start
-| flight" button. The contract is docs/api.md in the AirSpainSimConnect repo.
+| flight" button. The contract is docs/api.md in the AirSpain ACARS repo.
 |
 */
 

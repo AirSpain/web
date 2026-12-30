@@ -15,7 +15,7 @@ Route::middleware('auth:sanctum')->group(function () {
 });
 
 /*
-| AirSpainSimConnect (the simulator listener). Contract: docs/api.md of the listener repository.
+| AirSpain ACARS (the simulator listener). Contract: docs/api.md of the listener repository.
 | Only /pair works without a token; the rest needs the PC's own token, never a pilot's.
 */
 Route::middleware('simconnect.version')->group(function () {

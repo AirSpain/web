@@ -1,4 +1,4 @@
-// AirSpainSimConnect: types and helpers for the Start flight button and the pairing popup.
+// AirSpain ACARS: types and helpers for the Start flight button and the pairing popup.
 
 export type SimDevice = {
     id: number;

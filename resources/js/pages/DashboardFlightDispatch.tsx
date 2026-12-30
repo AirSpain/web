@@ -99,7 +99,7 @@ export default function DashboardFlightDispatch({
         })
     });
 
-    // AirSpainSimConnect: once the flight is dispatched, the bottom row has "Eliminar reserva" on the
+    // AirSpain ACARS: once the flight is dispatched, the bottom row has "Eliminar reserva" on the
     // left and "Iniciar vuelo" on the right (StartFlightPanel). Before that, FlightDispatch shows its own row.
     const withStartFlight = simconnect !== undefined
         && (ofp != null || (simconnect.tracking !== null && isOpen(simconnect.tracking.status)));

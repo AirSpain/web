@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * The API AirSpainSimConnect talks to (docs/api.md of the listener). Everything but /pair needs the PC's token.
+ * The API AirSpain ACARS talks to (docs/api.md of the listener). Everything but /pair needs the PC's token.
  */
 class SimConnectApiController extends Controller
 {

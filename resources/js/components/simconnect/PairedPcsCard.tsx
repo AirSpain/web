@@ -23,7 +23,7 @@ import PairDialog from './PairDialog';
 import { api, type SimDevice } from './simconnect';
 
 /**
- * "PCs emparejados" in /dashboard/profile: the pilot's AirSpainSimConnect PCs, whether each one is
+ * "PCs emparejados" in /dashboard/profile: the pilot's AirSpain ACARS PCs, whether each one is
  * connected and has the simulator open, Unpair (the listener then asks for a code again), and a
  * button that shows a pairing code.
  */

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * One flight followed by AirSpainSimConnect. It copies what it needs from the Bid, which the web
+ * One flight followed by AirSpain ACARS. It copies what it needs from the Bid, which the web
  * deletes after 24 hours.
  *
  * @property string $id

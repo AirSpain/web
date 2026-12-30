@@ -1,6 +1,8 @@
-# AirSpainSimConnect en la web
+# AirSpain ACARS en la web
 
-Es la parte servidor del listener AirSpainSimConnect, más el botón **Iniciar vuelo** y el popup de emparejar en `/dashboard/flight`. El contrato que sigue la API es `docs/api.md` del repositorio del listener.
+Es la parte servidor del listener AirSpain ACARS, más el botón **Iniciar vuelo** y el popup de emparejar en `/dashboard/flight`. El contrato que sigue la API es `docs/api.md` del repositorio del listener.
+
+El programa se llamaba AirSpainSimConnect: ahora es **AirSpain ACARS** (versión 0.2.0 o posterior). Dentro de la web sigue llamándose `simconnect` (rutas, tablas, configuración y claves de texto), así que el contrato con el programa no cambia.
 
 ## Qué añade
 
@@ -44,14 +46,14 @@ npm run build
 ## Cómo se usa
 
 1. En `/dashboard/flight`, una vez **despachada** la reserva, la fila de abajo muestra **Eliminar reserva** a la izquierda e **Iniciar vuelo** a la derecha. Antes de despachar, la fila es la de siempre de `FlightDispatch`.
-2. Si el piloto no tiene ningún PC emparejado, Iniciar vuelo abre el **popup** con un código de un solo uso (5 minutos). El piloto lo escribe en AirSpainSimConnect. El popup detecta el emparejamiento e inicia el vuelo solo.
-3. Si AirSpainSimConnect no está conectado, o el simulador no está abierto, lo dice y **no** inicia el vuelo. Si hay varios PCs con el simulador abierto, pregunta cuál.
-4. Una vez iniciado, muestra "Esperando a AirSpainSimConnect…", después "Conectado, siguiendo el vuelo · Fase: crucero", y al final "Vuelo completado". Mientras tanto ofrece **Terminar vuelo** y **Cancelar seguimiento**, cada uno con su confirmación.
+2. Si el piloto no tiene ningún PC emparejado, Iniciar vuelo abre el **popup** con un código de un solo uso (5 minutos). El piloto lo escribe en AirSpain ACARS. El popup detecta el emparejamiento e inicia el vuelo solo.
+3. Si AirSpain ACARS no está conectado, o el simulador no está abierto, lo dice y **no** inicia el vuelo. Si hay varios PCs con el simulador abierto, pregunta cuál.
+4. Una vez iniciado, muestra "Esperando a AirSpain ACARS…", después "Conectado, siguiendo el vuelo · Fase: crucero", y al final "Vuelo completado". Mientras tanto ofrece **Terminar vuelo** y **Cancelar seguimiento**, cada uno con su confirmación.
 5. En `/dashboard/profile`, la sección **PCs emparejados** lista los PCs, indica si están conectados y si tienen el simulador abierto, y permite **Desemparejar** (con confirmación) y **Emparejar un PC**. Al desemparejar, el listener vuelve a pedir el código.
 
 ## Decisiones y límites (léelo)
 
-- **El popup muestra el código, no lo pide.** Sigue el contrato aprobado: la web genera el código y el piloto lo escribe en AirSpainSimConnect, que tiene la caja de texto. Así el listener nunca necesita la contraseña.
+- **El popup muestra el código, no lo pide.** Sigue el contrato aprobado: la web genera el código y el piloto lo escribe en AirSpain ACARS, que tiene la caja de texto. Así el listener nunca necesita la contraseña.
 - **"Eliminar reserva" en la fila de Iniciar vuelo.** Una vez despachado el vuelo, la página no le pasa `onDeleteBid` a `FlightDispatch` y dibuja la fila ella misma, con los mismos componentes (`Card` y `Button`), el mismo comportamiento (confirmar, "Eliminando…" y el error) y los textos de la librería (`t.dashboard.flightDispatch`). Así Iniciar vuelo queda en el lado opuesto de la misma fila, sin cambiar la librería. Antes de despachar se ve la fila original de la librería.
 - **Fallo en la librería: textos de "Eliminar reserva".** En `src/locales/en.json`, `fr.json` y `de.json` de la librería faltan las claves `dashboard.flightDispatch.deleteBid`, `deleteBidConfirm`, `deleteBidConfirmAction`, `deleteBidCancel`, `deletingBid` y `deleteBidFailed`, y el botón de la librería sale vacío en esos idiomas. La fila de SimConnect usa unos textos propios (`simconnect.delete_bid*`) cuando faltan los de la librería. Conviene añadirlos a la librería.
 - **Versión de la librería.** La web pide la 3.7.8, que no pude descargar. Lo comprobé con el código del repositorio de la librería (3.8.3): compilado con su `vite build`, `tsc --noEmit` de la web sin errores nuevos y `npm run build` (`vp build`) de la web correcto. Solo uso componentes básicos (`Button`, `Card`, `Dialog`, `AlertDialog` y `Badge`, más `useI18n`), que deberían existir también en la 3.7.8. Ejecuta `npm run build` con tu versión para confirmarlo.

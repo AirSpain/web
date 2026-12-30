@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * AirSpainSimConnect: paired PCs, pairing codes, tracked flights and what the listener sends.
+ * AirSpain ACARS: paired PCs, pairing codes, tracked flights and what the listener sends.
  */
 return new class extends Migration
 {

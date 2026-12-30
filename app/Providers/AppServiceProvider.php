@@ -97,7 +97,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * AirSpainSimConnect: guessing pairing codes is limited per IP; each PC and each pilot get a sane ceiling.
+     * AirSpain ACARS: guessing pairing codes is limited per IP; each PC and each pilot get a sane ceiling.
      */
     protected function configureSimConnectRateLimits(): void
     {

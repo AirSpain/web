@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Laravel\Sanctum\HasApiTokens;
 
 /**
- * A PC paired with a pilot's account through AirSpainSimConnect. It authenticates with its own
+ * A PC paired with a pilot's account through AirSpain ACARS. It authenticates with its own
  * Sanctum token (never the pilot's password).
  *
  * @property int $id

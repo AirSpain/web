@@ -44,7 +44,7 @@ export default function DashboardProfilePage() {
     return (
         <>
             <DashboardProfile handleUpdateProfile={handleUpdateSubmit} handleChangePassword={handlePasswordChangeSubmit} />
-            {/* AirSpainSimConnect: the PCs paired with this account. */}
+            {/* AirSpain ACARS: the PCs paired with this account. */}
             <PairedPcsCard />
         </>
     );

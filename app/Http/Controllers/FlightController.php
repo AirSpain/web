@@ -78,7 +78,7 @@ class FlightController extends Controller
 
     }
 
-    /** What the Start flight button needs (AirSpainSimConnect). */
+    /** What the Start flight button needs (AirSpain ACARS). */
     private function simConnectProps(User $user, bool $dispatched): array
     {
         $open = $this->simConnect->openTrackingFor($user);

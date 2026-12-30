@@ -18,7 +18,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * The server side of AirSpainSimConnect (contract: docs/api.md of the listener). The listener only
+ * The server side of AirSpain ACARS (contract: docs/api.md of the listener). The listener only
  * reports facts; checking and scoring stay in the web.
  */
 class SimConnectTrackingService implements ISimConnectTrackingService

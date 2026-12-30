@@ -54,7 +54,7 @@ Route::post('/bid/dispatch', [FlightController::class, 'dispatchBid'])->name('bi
 Route::get('/bid/ofp', [FlightController::class, 'showOfp']);
 Route::post('/bid/cancel', [FlightController::class, 'cancelBid'])->name('bid.cancel');
 
-// AirSpainSimConnect: pairing, the pilot's PCs, Start flight and the flight's status (JSON for the flight page).
+// AirSpain ACARS: pairing, the pilot's PCs, Start flight and the flight's status (JSON for the flight page).
 Route::prefix('simconnect')->name('simconnect.')->group(function () {
     Route::post('/pairing-code', [SimConnectDashboardController::class, 'pairingCode'])->middleware('throttle:simconnect-codes')->name('pairing-code');
     Route::get('/devices', [SimConnectDashboardController::class, 'devices'])->name('devices');

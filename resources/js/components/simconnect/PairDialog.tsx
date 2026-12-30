@@ -20,7 +20,7 @@ type Props = {
 };
 
 /**
- * Shows a one-time code to type in AirSpainSimConnect, counts down its 5 minutes, and notices the
+ * Shows a one-time code to type in AirSpain ACARS, counts down its 5 minutes, and notices the
  * moment the PC pairs (the pilot never types a password in the listener).
  */
 export default function PairDialog({ open, onOpenChange, onPaired }: Props) {

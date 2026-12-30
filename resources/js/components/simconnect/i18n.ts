@@ -2,7 +2,7 @@ import { useI18n } from '@cristian9751/sky-portal-component-library';
 import { useMemo } from 'react';
 
 /**
- * Texts of the AirSpainSimConnect screens: the "simconnect.*" keys of lang/{es,en,fr,de}.json,
+ * Texts of the AirSpain ACARS screens: the "simconnect.*" keys of lang/{es,en,fr,de}.json,
  * in the language chosen with the library's language selector (useI18n), Spanish if a key is missing.
  */
 const files = import.meta.glob<Record<string, string>>('/lang/*.json', { eager: true, import: 'default' });

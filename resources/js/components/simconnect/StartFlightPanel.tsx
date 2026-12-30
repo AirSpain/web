@@ -30,7 +30,7 @@ type Props = {
 /**
  * The bottom row of the flight page once the flight is dispatched: "Eliminar reserva" on the left
  * (same behaviour and texts as the library's FlightDispatch) and "Iniciar vuelo" on the right.
- * The page talks to the server, never to the pilot's PC: the server wakes AirSpainSimConnect, and
+ * The page talks to the server, never to the pilot's PC: the server wakes AirSpain ACARS, and
  * this shows "waiting", then "connected, tracking" with the phase. Without a paired PC it opens
  * the pairing popup instead.
  */
@@ -181,7 +181,7 @@ export default function StartFlightPanel({ simconnect, onDeleteBid }: Props) {
                     {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
                 </div>
 
-                {/* Right: "Iniciar vuelo" and what AirSpainSimConnect is doing. */}
+                {/* Right: "Iniciar vuelo" and what AirSpain ACARS is doing. */}
                 <div className="flex flex-col items-start gap-2 md:items-end">
                     {status && (
                         <p className="flex items-center gap-2 text-sm text-muted-foreground" role="status">
