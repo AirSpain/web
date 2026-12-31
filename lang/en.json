@@ -71,5 +71,9 @@
     "simconnect.delete_bid_confirm_action": "Yes, delete",
     "simconnect.delete_bid_cancel": "Cancel",
     "simconnect.deleting_bid": "Deleting...",
-    "simconnect.delete_bid_failed": "The booking could not be deleted. Try again."
+    "simconnect.delete_bid_failed": "The booking could not be deleted. Try again.",
+    "simconnect.error_simconnect_missing": "AirSpain ACARS is connected but cannot find SimConnect.dll on your PC. Open it: its window explains how to fix it.",
+    "simconnect.error_cannot_connect": "The simulator is running but does not accept AirSpain ACARS's connection. Open it: its window explains what to do.",
+    "simconnect.device_simconnect_missing": "SimConnect.dll missing",
+    "simconnect.device_cannot_connect": "simulator not connecting"
 }

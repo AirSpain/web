@@ -1,10 +1,16 @@
 <?php
 
 use App\Models\Bid;
+use App\Models\FlightTracking;
 use App\Models\SimDevice;
 use App\Models\User;
+use App\service\impl\LiveStore\ArrayLiveKeyValue;
+use App\service\interface\IFlightTrackingStore;
+use App\service\interface\ILiveKeyValue;
 use App\service\interface\IPermissionService;
 use App\service\interface\ISimConnectPairingService;
+use App\service\interface\ISimConnectTrackingService;
+use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Str;
 
 function simUser(array $attrs = []): User
@@ -55,13 +61,13 @@ function listener(string $token): array
 }
 
 /** The listener says it is online with the simulator open. */
-function syncAsOnline($test, string $token, bool $simConnected = true)
+function syncAsOnline($test, string $token, bool $simConnected = true, ?string $simProblem = null)
 {
     return $test->postJson('/api/sync', [
         'sent_at' => now()->toIso8601ZuluString(),
         'app_version' => '0.1.0',
         'link' => 'polling',
-        'sim' => ['connected' => $simConnected, 'product' => 'MSFS 2024', 'state' => 'in_flight', 'paused' => false],
+        'sim' => ['connected' => $simConnected, 'product' => 'MSFS 2024', 'state' => $simConnected ? 'in_flight' : 'not_running', 'paused' => false, 'problem' => $simProblem],
         'local_tracking' => null,
     ], listener($token));
 }
@@ -87,4 +93,45 @@ function withoutRedisPermissions(): void
     $fake = Mockery::mock(IPermissionService::class);
     $fake->shouldReceive('getPermissionsNames')->andReturn([]);
     app()->instance(IPermissionService::class, $fake);
+}
+
+/** A flight wherever it lives: Redis while open, MySQL once ended. */
+function tracking(string $id): ?FlightTracking
+{
+    return app(ISimConnectTrackingService::class)->find($id);
+}
+
+/**
+ * The in-flight store of the tests: in memory (phpunit.xml: SIMCONNECT_LIVE_STORE=array), or a real
+ * Redis when run with SIMCONNECT_LIVE_STORE=redis REDIS_SIMCONNECT_DB=15 (a database of its own).
+ */
+function liveStore(): ILiveKeyValue
+{
+    return app(ILiveKeyValue::class);
+}
+
+/** How many in-flight keys are left (0 once every flight has moved to MySQL). */
+function liveKeyCount(): int
+{
+    $kv = liveStore();
+
+    return $kv instanceof ArrayLiveKeyValue ? $kv->keyCount() : count(Redis::connection(config('simconnect.redis_connection'))->keys('simconnect:*'));
+}
+
+/** Redis mode: each test starts without in-flight keys (only simconnect:* keys are removed). */
+function resetLiveStore(): void
+{
+    if (config('simconnect.live_store') !== 'redis') {
+        return;
+    }
+    $redis = Redis::connection(config('simconnect.redis_connection'));
+    $prefix = (string) config('database.redis.options.prefix');
+    foreach ($redis->keys('simconnect:*') as $key) {
+        $redis->del(str_starts_with($key, $prefix) ? substr($key, strlen($prefix)) : $key);
+    }
+}
+
+function isLive(string $id): bool
+{
+    return app(IFlightTrackingStore::class)->findLive($id) !== null;
 }

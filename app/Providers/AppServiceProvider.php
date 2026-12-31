@@ -20,6 +20,9 @@ use App\service\impl\AirlineService;
 use App\service\impl\AirportService;
 use App\service\impl\BidService;
 use App\service\impl\FlightDisptachService;
+use App\service\impl\FlightTrackingStore;
+use App\service\impl\LiveStore\ArrayLiveKeyValue;
+use App\service\impl\LiveStore\RedisLiveKeyValue;
 use App\service\impl\PilotService;
 use App\service\impl\RoleService;
 use App\service\impl\RouteCallsignFromPilotNumber;
@@ -34,6 +37,8 @@ use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
 use App\service\interface\IBidService;
 use App\service\interface\IFlightDispatchService;
+use App\service\interface\IFlightTrackingStore;
+use App\service\interface\ILiveKeyValue;
 use App\service\interface\IPilotService;
 use App\service\interface\IRoleService;
 use App\service\interface\IRouteCallsignResolver;
@@ -81,6 +86,11 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(IFlightDispatchService::class, FlightDisptachService::class);
         $this->app->singleton(ISimConnectPairingService::class, SimConnectPairingService::class);
         $this->app->singleton(ISimConnectTrackingService::class, SimConnectTrackingService::class);
+        // Flights in progress: Redis (database 2) in production, memory in tests (config/simconnect.php).
+        $this->app->singleton(ILiveKeyValue::class, fn () => config('simconnect.live_store') === 'array'
+            ? new ArrayLiveKeyValue
+            : new RedisLiveKeyValue((string) config('simconnect.redis_connection')));
+        $this->app->singleton(IFlightTrackingStore::class, FlightTrackingStore::class);
 
     }
 

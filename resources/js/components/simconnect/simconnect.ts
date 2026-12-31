@@ -7,6 +7,8 @@ export type SimDevice = {
     sim_connected: boolean;
     sim_product: string | null;
     sim_state: string | null;
+    /** Why the program has no simulator although it is online: SimConnect.dll missing, or the simulator refusing it. */
+    sim_problem: 'simconnect_missing' | 'cannot_connect' | null;
     app_version: string | null;
     last_seen_at: string | null;
 };

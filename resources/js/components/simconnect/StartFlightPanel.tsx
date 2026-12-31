@@ -19,7 +19,7 @@ import { useSimConnectText } from './i18n';
 import PairDialog from './PairDialog';
 import { api, isOpen, type SimConnectProps, type SimDevice, type SimTracking } from './simconnect';
 
-type StartAnswer = { error?: string; tracking?: SimTracking; devices?: SimDevice[] };
+type StartAnswer = { error?: string; tracking?: SimTracking; devices?: SimDevice[]; sim_problem?: 'simconnect_missing' | 'cannot_connect' | null };
 
 type Props = {
     simconnect: SimConnectProps;
@@ -93,8 +93,10 @@ export default function StartFlightPanel({ simconnect, onDeleteBid }: Props) {
                 case 'choose_device':
                     setChoices(r.data.devices ?? []);
                     break;
-                case 'listener_offline':
                 case 'sim_not_running':
+                    setMessage(T(r.data.sim_problem ? `error_${r.data.sim_problem}` : 'error_sim_not_running'));
+                    break;
+                case 'listener_offline':
                 case 'not_dispatched':
                     setMessage(T(`error_${r.data.error}`));
                     break;

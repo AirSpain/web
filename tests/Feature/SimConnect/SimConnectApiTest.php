@@ -1,11 +1,13 @@
 <?php
 
 use App\Models\Airport;
+use App\Models\Bid;
 use App\Models\FlightTracking;
 use App\Models\FlightTrackingEvent;
 use App\Models\FlightTrackingReport;
 use App\Models\FlightTrackingSample;
 use App\Models\SimPairingCode;
+use App\service\interface\IFlightTrackingStore;
 use App\service\interface\ISimConnectPairingService;
 use App\service\interface\ISimConnectTrackingService;
 use Illuminate\Support\Facades\Schema;
@@ -13,15 +15,21 @@ use Illuminate\Support\Str;
 
 require_once __DIR__.'/helpers.php';
 
+beforeEach(function () {
+    resetLiveStore();
+});
+
 /** A tracking already accepted by the listener (active). */
 function activeTracking($test, $user, string $token): FlightTracking
 {
-    dispatchedBid($user);
+    if (! Bid::where('user_id', (string) $user->id)->exists()) {
+        dispatchedBid($user);
+    }
     syncAsOnline($test, $token);
     $t = app(ISimConnectTrackingService::class)->startFlight($user, null)['tracking'];
     $test->postJson("/api/trackings/{$t->id}/accept", ['sent_at' => now()->toIso8601ZuluString(), 'accepted' => true, 'reason' => null, 'sim' => ['connected' => true]], listener($token))->assertOk();
 
-    return $t->fresh();
+    return tracking($t->id);
 }
 
 // ------------------------------------------------------------------ pairing
@@ -152,7 +160,7 @@ it('wakes the listener: sync shows the flight, accept makes it active', function
 
     $this->postJson("/api/trackings/{$t->id}/accept", ['accepted' => true, 'sim' => ['connected' => true]], listener($token))
         ->assertOk()->assertJsonPath('status', 'active');
-    expect($t->fresh()->status)->toBe('active');
+    expect(tracking($t->id)->status)->toBe('active');
     $this->postJson("/api/trackings/{$t->id}/accept", ['accepted' => true], listener($token))->assertStatus(409);
 });
 
@@ -163,7 +171,7 @@ it('records a declined wake-up with its reason', function () {
     syncAsOnline($this, $token);
     $t = app(ISimConnectTrackingService::class)->startFlight($user, null)['tracking'];
     $this->postJson("/api/trackings/{$t->id}/accept", ['accepted' => false, 'reason' => 'sim_not_running'], listener($token))->assertOk();
-    expect($t->fresh())->status->toBe('failed')->fail_reason->toBe('sim_not_running');
+    expect(tracking($t->id))->status->toBe('failed')->fail_reason->toBe('sim_not_running');
 });
 
 it('does not let another PC accept the flight', function () {
@@ -189,10 +197,14 @@ it('stores samples and events, and a resent event only once', function () {
         ->assertOk()->assertJsonPath('acked_event_ids', [$e['id']])->assertJsonPath('rejected', [])->assertJsonPath('sample_interval_s', 5);
     $this->postJson("/api/trackings/{$t->id}/telemetry", $body, listener($token))->assertOk()->assertJsonPath('acked_event_ids', [$e['id']]);
 
-    expect(FlightTrackingEvent::count())->toBe(1);
-    expect(FlightTrackingEvent::first()->data['vs_fpm'])->toBe(-142);
-    expect(FlightTrackingSample::where('tracking_id', $t->id)->count())->toBe(2);
-    expect(FlightTrackingSample::first()->phase)->toBe('landing');
+    // During the flight nothing reaches MySQL: it is all in Redis.
+    expect(FlightTrackingEvent::count())->toBe(0)->and(FlightTrackingSample::count())->toBe(0)->and(FlightTracking::count())->toBe(0);
+    $events = liveStore()->hGetAll("simconnect:tracking:{$t->id}:events");
+    expect($events)->toHaveCount(1);
+    expect(json_decode(json_decode($events[$e['id']], true)['data'], true)['vs_fpm'])->toBe(-142);
+    $samples = liveStore()->lRange("simconnect:tracking:{$t->id}:samples", 0, -1);
+    expect($samples)->toHaveCount(2);
+    expect(json_decode($samples[0], true)['phase'])->toBe('landing');
 });
 
 it('rejects a bad event without failing the batch', function () {
@@ -205,7 +217,7 @@ it('rejects a bad event without failing the batch', function () {
     $r = $this->postJson("/api/trackings/{$t->id}/telemetry", ['samples' => [], 'events' => [$good, $noType, $badTime]], listener($token))->assertOk();
     expect($r->json('acked_event_ids'))->toBe([$good['id']]);
     expect(collect($r->json('rejected'))->pluck('id')->all())->toBe([$noType['id'], $badTime['id']]);
-    expect(FlightTrackingEvent::count())->toBe(1);
+    expect(array_keys(liveStore()->hGetAll("simconnect:tracking:{$t->id}:events")))->toBe([$good['id']]);
 });
 
 it('answers 410 for a cancelled or unknown flight', function () {
@@ -224,14 +236,14 @@ it('accepts late data for an abandoned flight and marks it', function () {
     $t = activeTracking($this, $user, $token);
     $this->travel(400)->minutes();
     app(ISimConnectTrackingService::class)->expire();
-    expect($t->fresh()->status)->toBe('abandoned');
+    expect(tracking($t->id)->status)->toBe('abandoned');
     syncAsOnline($this, $token)->assertJsonPath('tracking', null);
 
     $e = simEvent();
     $this->postJson("/api/trackings/{$t->id}/telemetry", ['events' => [$e]], listener($token))->assertOk()->assertJsonPath('acked_event_ids', [$e['id']]);
     $this->postJson("/api/trackings/{$t->id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'event_ids' => [$e['id']]], listener($token))
         ->assertOk()->assertJsonPath('status', 'accepted');
-    expect($t->fresh())->status->toBe('completed')->late_data->toBeTrue();
+    expect(tracking($t->id))->status->toBe('completed')->late_data->toBeTrue();
 });
 
 it('takes pending data from a PC the same pilot paired again, but not from another pilot', function () {
@@ -256,7 +268,7 @@ it('accepts a complete report and completes the flight; a resend gets the same a
     $report = ['id' => (string) Str::uuid7(), 'report_seq' => 1, 'reason' => 'arrived', 'times' => ['out' => 'x'], 'event_ids' => array_column($events, 'id'), 'rejected_event_ids' => [], 'lost_event_ids' => []];
 
     $this->postJson("/api/trackings/{$t->id}/report", $report, listener($token))->assertOk()->assertJsonPath('status', 'accepted');
-    expect($t->fresh())->status->toBe('completed')->needs_review->toBeFalse();
+    expect(tracking($t->id))->status->toBe('completed')->needs_review->toBeFalse();
     $this->postJson("/api/trackings/{$t->id}/report", $report, listener($token))->assertOk()->assertJsonPath('status', 'accepted');
     expect(FlightTrackingReport::count())->toBe(1);
     expect(FlightTrackingReport::first()->payload['times']['out'])->toBe('x'); // kept as sent
@@ -274,10 +286,11 @@ it('asks once for missing events, then accepts and marks the flight for review',
 
     $this->postJson("/api/trackings/{$t->id}/report", $report, listener($token))
         ->assertStatus(409)->assertJsonPath('error', 'missing_events')->assertJsonPath('missing_event_ids', [$neverArrived]);
-    expect(FlightTrackingReport::first()->answer)->toBe('missing_events'); // kept even before it is accepted
+    expect(app(IFlightTrackingStore::class)->findReport($report['id'])->answer)->toBe('missing_events'); // kept (in Redis) before it is accepted
+    expect(FlightTrackingReport::count())->toBe(0);
 
     $this->postJson("/api/trackings/{$t->id}/report", $report, listener($token))->assertOk()->assertJsonPath('status', 'accepted');
-    expect($t->fresh())->status->toBe('completed')->needs_review->toBeTrue();
+    expect(tracking($t->id))->status->toBe('completed')->needs_review->toBeTrue();
 });
 
 it('does not ask for events the listener declares lost or rejected', function () {
@@ -288,7 +301,7 @@ it('does not ask for events the listener declares lost or rejected', function ()
     $rejected = (string) Str::uuid7();
     $this->postJson("/api/trackings/{$t->id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'event_ids' => [$lost, $rejected], 'lost_event_ids' => [$lost], 'rejected_event_ids' => [$rejected]], listener($token))
         ->assertOk()->assertJsonPath('status', 'accepted');
-    expect($t->fresh()->needs_review)->toBeTrue();
+    expect(tracking($t->id)->needs_review)->toBeTrue();
 });
 
 it('refuses an unreadable report with 422', function () {
@@ -316,12 +329,12 @@ it('answers keep_tracking for an arrival away from the booked airport when confi
     // A fuel stop in Leipzig: the flight goes on.
     $this->postJson("/api/trackings/{$t->id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'position' => ['in' => ['lat' => 51.42, 'lon' => 12.24]]], listener($token))
         ->assertOk()->assertJsonPath('status', 'keep_tracking');
-    expect($t->fresh()->status)->toBe('active');
+    expect(tracking($t->id)->status)->toBe('active');
 
     // Then Berlin: done.
     $this->postJson("/api/trackings/{$t->id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'position' => ['in' => ['lat' => 52.37, 'lon' => 13.51]]], listener($token))
         ->assertOk()->assertJsonPath('status', 'accepted');
-    expect($t->fresh()->status)->toBe('completed');
+    expect(tracking($t->id)->status)->toBe('completed');
 });
 
 // ------------------------------------------------------------------ a whole flight
@@ -345,6 +358,82 @@ it('runs a whole flight as the listener would', function () {
     $this->postJson("/api/trackings/{$id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'event_ids' => $ids], listener($token))
         ->assertOk()->assertJsonPath('status', 'accepted');
     syncAsOnline($this, $token)->assertJsonPath('tracking', null);
-    expect($t->fresh())->status->toBe('completed')->flight_label->toBe('ASP1234');
+    expect(tracking($t->id))->status->toBe('completed')->flight_label->toBe('ASP1234');
     expect(FlightTrackingEvent::where('tracking_id', $id)->count())->toBe(5);
+});
+
+// ------------------------------------------------------------------ Redis while flying, MySQL at the end
+
+it('keeps the flight only in Redis while it is open and moves everything to MySQL when it ends', function () {
+    $user = simUser();
+    [, $token] = pairedDevice($user);
+    $t = activeTracking($this, $user, $token);
+    $e = simEvent(['type' => 'touchdown', 'data' => ['vs_fpm' => -150]]);
+    $this->postJson("/api/trackings/{$t->id}/telemetry", ['samples' => [['seq' => 1, 'lat' => 40.4, 'lon' => -3.5, 'phase' => 'cruise'], ['seq' => 2, 'lat' => 40.5, 'lon' => -3.6, 'phase' => 'descent']], 'events' => [$e]], listener($token))->assertOk();
+    $missing = ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'event_ids' => [$e['id'], (string) Str::uuid7()]];
+    $this->postJson("/api/trackings/{$t->id}/report", $missing, listener($token))->assertStatus(409);
+
+    expect(isLive($t->id))->toBeTrue();
+    expect(FlightTracking::count())->toBe(0)->and(FlightTrackingEvent::count())->toBe(0)
+        ->and(FlightTrackingSample::count())->toBe(0)->and(FlightTrackingReport::count())->toBe(0);
+    expect(tracking($t->id)->status)->toBe('active');
+    expect(app(ISimConnectTrackingService::class)->describe(tracking($t->id))['phase'])->toBe('descent');
+
+    $this->postJson("/api/trackings/{$t->id}/report", $missing, listener($token))->assertOk()->assertJsonPath('status', 'accepted');
+
+    // Ended: everything is in MySQL, nothing left in Redis.
+    expect(isLive($t->id))->toBeFalse()->and(liveKeyCount())->toBe(0);
+    $row = FlightTracking::findOrFail($t->id);
+    expect($row)->status->toBe('completed')->needs_review->toBeTrue()->user_id->toBe($user->id)->flight_label->toBe('ASP1234')
+        ->and($row->requested_at)->not->toBeNull()->and($row->accepted_at)->not->toBeNull()->and($row->ended_at)->not->toBeNull();
+    expect(FlightTrackingEvent::where('tracking_id', $t->id)->pluck('id')->all())->toBe([$e['id']]);
+    expect(FlightTrackingEvent::find($e['id'])->data['vs_fpm'])->toBe(-150);
+    expect(FlightTrackingSample::where('tracking_id', $t->id)->orderBy('seq')->pluck('phase')->all())->toBe(['cruise', 'descent']);
+    expect(FlightTrackingReport::where('tracking_id', $t->id)->count())->toBe(1);
+    expect(FlightTrackingReport::find($missing['id']))->answer->toBe('accepted')->missing_rounds->toBe(1);
+    expect(app(ISimConnectTrackingService::class)->describe(tracking($t->id))['phase'])->toBe('descent'); // read back from MySQL
+
+    // A resend of the same report after the move still gets the same answer.
+    $this->postJson("/api/trackings/{$t->id}/report", $missing, listener($token))->assertOk()->assertJsonPath('status', 'accepted');
+    expect(FlightTrackingReport::count())->toBe(1);
+});
+
+it('moves cancelled and failed flights to MySQL too, and late data of an abandoned one goes straight there', function () {
+    $user = simUser();
+    [, $token] = pairedDevice($user);
+    $t = activeTracking($this, $user, $token);
+    app(ISimConnectTrackingService::class)->cancel($t);
+    expect(isLive($t->id))->toBeFalse()->and(FlightTracking::find($t->id)->status)->toBe('cancelled');
+
+    syncAsOnline($this, $token);
+    $failed = app(ISimConnectTrackingService::class)->startFlight($user, null)['tracking'];
+    $this->postJson("/api/trackings/{$failed->id}/accept", ['accepted' => false, 'reason' => 'sim_not_running'], listener($token))->assertOk();
+    expect(isLive($failed->id))->toBeFalse()->and(FlightTracking::find($failed->id)->status)->toBe('failed');
+
+    $abandoned = activeTracking($this, $user, $token);
+    $this->travel(400)->minutes();
+    app(ISimConnectTrackingService::class)->expire();
+    expect(isLive($abandoned->id))->toBeFalse()->and(FlightTracking::find($abandoned->id)->status)->toBe('abandoned');
+    $late = simEvent();
+    $this->postJson("/api/trackings/{$abandoned->id}/telemetry", ['samples' => [['lat' => 1, 'lon' => 2]], 'events' => [$late]], listener($token))->assertOk();
+    expect(FlightTrackingEvent::find($late['id']))->not->toBeNull();
+    expect(FlightTrackingSample::where('tracking_id', $abandoned->id)->count())->toBe(1);
+    expect(liveKeyCount())->toBe(0);
+});
+
+it('does not take the same event id for two flights, in Redis or in MySQL', function () {
+    $user = simUser();
+    [, $token] = pairedDevice($user);
+    $first = activeTracking($this, $user, $token);
+    $e = simEvent();
+    $this->postJson("/api/trackings/{$first->id}/telemetry", ['events' => [$e]], listener($token))->assertOk();
+    $this->postJson("/api/trackings/{$first->id}/report", ['id' => (string) Str::uuid7(), 'reason' => 'arrived', 'event_ids' => [$e['id']]], listener($token))->assertOk();
+
+    $second = activeTracking($this, $user, $token);
+    $this->postJson("/api/trackings/{$second->id}/telemetry", ['events' => [$e]], listener($token))
+        ->assertOk()->assertJsonPath('rejected.0.reason', 'id belongs to another flight');
+    $other = simEvent();
+    $this->postJson("/api/trackings/{$second->id}/telemetry", ['events' => [$other]], listener($token))->assertOk();
+    $third = FlightTracking::query()->where('id', '!=', $first->id)->count(); // the second flight is still only in Redis
+    expect($third)->toBe(0);
 });

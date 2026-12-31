@@ -32,6 +32,9 @@ interface ISimConnectTrackingService
 
     public function openTrackingFor(User $user): ?FlightTracking;
 
+    /** A flight by id: from Redis while open, from MySQL once ended. */
+    public function find(string $id): ?FlightTracking;
+
     /** For the web page: status, phase and the PC. */
     public function describe(FlightTracking $tracking): array;
 }

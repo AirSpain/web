@@ -7,6 +7,7 @@ require_once __DIR__.'/helpers.php';
 
 beforeEach(function () {
     withoutRedisPermissions();
+    resetLiveStore();
 });
 
 it('gives the pilot a one-time pairing code that the listener can use', function () {
@@ -80,6 +81,23 @@ it('does not start the flight if the listener is offline or the simulator is not
     expect(FlightTracking::count())->toBe(0);
 });
 
+it('says why the simulator is not available when the program knows (SimConnect.dll missing)', function () {
+    $user = simUser();
+    dispatchedBid($user);
+    [, $token] = pairedDevice($user);
+    syncAsOnline($this, $token, simConnected: false, simProblem: 'simconnect_missing');
+    $this->actingAs($user)->postJson('/dashboard/simconnect/start-flight')->assertStatus(409)
+        ->assertJsonPath('error', 'sim_not_running')->assertJsonPath('sim_problem', 'simconnect_missing');
+    $this->actingAs($user)->getJson('/dashboard/simconnect/devices')->assertJsonPath('devices.0.sim_problem', 'simconnect_missing');
+
+    syncAsOnline($this, $token, simConnected: false, simProblem: 'rm -rf'); // anything else is ignored
+    $this->actingAs($user)->postJson('/dashboard/simconnect/start-flight')->assertJsonPath('sim_problem', null);
+
+    syncAsOnline($this, $token); // connected: no problem shown, the flight starts
+    $this->actingAs($user)->getJson('/dashboard/simconnect/devices')->assertJsonPath('devices.0.sim_problem', null);
+    $this->actingAs($user)->postJson('/dashboard/simconnect/start-flight')->assertCreated();
+});
+
 it('starts the flight on the PC that is online with the simulator open', function () {
     $user = simUser();
     $bid = dispatchedBid($user);
@@ -90,7 +108,8 @@ it('starts the flight on the PC that is online with the simulator open', functio
         ->assertJsonPath('tracking.status', 'requested')
         ->assertJsonPath('tracking.flight.label', 'ASP1234')
         ->assertJsonPath('tracking.device.id', $device->id);
-    $t = FlightTracking::findOrFail($r->json('tracking.id'));
+    $t = tracking($r->json('tracking.id'));
+    expect(isLive($t->id))->toBeTrue()->and(FlightTracking::count())->toBe(0); // in Redis until the flight ends
     expect($t)->bid_id->toBe($bid->id)->departure_icao->toBe('LEMD')->arrival_icao->toBe('EDDB')->ofp_id->toBe('123456');
 
     // A second click while it is open does not start another one.
@@ -156,7 +175,8 @@ it('keeps each pilot to their own flights', function () {
 it('has every text of the SimConnect screens in the four languages', function () {
     // Keys written as T('key') in resources/js/components/simconnect, plus the ones built at run time.
     $keys = ['phase', 'completed', 'cancelled', 'abandoned', 'failed_generic', 'failed_listener_offline', 'failed_sim_not_running',
-        'error_listener_offline', 'error_sim_not_running', 'error_not_dispatched'];
+        'error_listener_offline', 'error_sim_not_running', 'error_not_dispatched', 'error_simconnect_missing', 'error_cannot_connect',
+        'device_simconnect_missing', 'device_cannot_connect'];
     foreach (['preflight', 'pushback', 'taxi_out', 'takeoff', 'climb', 'cruise', 'descent', 'approach', 'landing', 'taxi_in', 'arrived'] as $phase) {
         $keys[] = "phase_{$phase}";
     }

@@ -98,6 +98,7 @@ export default function PairedPcsCard() {
                                             {d.online ? T('device_online') : T('device_offline')}
                                         </Badge>
                                         {d.sim_connected && <Badge variant="outline">{T('device_sim_open')}</Badge>}
+                                        {d.sim_problem && <Badge variant="destructive">{T(`device_${d.sim_problem}`)}</Badge>}
                                         {!d.online && lastSeen(d.last_seen_at) && (
                                             <span className="text-xs text-muted-foreground">
                                                 {T('device_last_seen', { time: lastSeen(d.last_seen_at)! })}
