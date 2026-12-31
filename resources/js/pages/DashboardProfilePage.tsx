@@ -2,6 +2,7 @@
 import { router } from "@inertiajs/react";
 import { DashboardProfile, useI18n,  } from "@cristian9751/sky-portal-component-library";
 import { MapRegistrationFormFiels} from "@/pages/RegistrationPage";
+import PairedPcsCard from "@/components/simconnect/PairedPcsCard";
 
 const PROFILE_ERROR_BAG = "updateProfileInformation";
 
@@ -40,5 +41,11 @@ export default function DashboardProfilePage() {
         })
     }
 
-    return <DashboardProfile handleUpdateProfile={handleUpdateSubmit} handleChangePassword={handlePasswordChangeSubmit} />;
+    return (
+        <>
+            <DashboardProfile handleUpdateProfile={handleUpdateSubmit} handleChangePassword={handlePasswordChangeSubmit} />
+            {/* AirSpain ACARS: the PCs paired with this account. */}
+            <PairedPcsCard />
+        </>
+    );
 }

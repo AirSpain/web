@@ -8,3 +8,5 @@ Schedule::command('records:delete', ['Bid'])
     ->withoutOverlapping()
     ->onOneServer()
     ->runInBackground();
+
+Schedule::command('simconnect:maintain')->everyMinute();

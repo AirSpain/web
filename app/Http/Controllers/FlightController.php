@@ -8,6 +8,7 @@ use App\dto\AircraftTypeDTO;
 use App\dto\AirlineDTO;
 use App\dto\AirportLocationDTO;
 use App\dto\DestinationDTO;
+use App\Models\SimDevice;
 use App\Models\User;
 use App\service\interface\IAirlineService;
 use App\service\interface\IAirportService;
@@ -16,6 +17,7 @@ use App\service\interface\IFlightDispatchService;
 use App\service\interface\IPilotService;
 use App\service\interface\IRouteCallsignResolver;
 use App\service\interface\IRouteService;
+use App\service\interface\ISimConnectTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -41,6 +43,7 @@ class FlightController extends Controller
         IRouteCallsignResolver $callsignResolver,
         IRouteService $routeService,
         IFlightDispatchService $flightDispatchService,
+        private readonly ISimConnectTrackingService $simConnect,
     ) {
         $this->pilotService = $pilotService;
         $this->airlineService = $airlineService;
@@ -70,8 +73,21 @@ class FlightController extends Controller
             'aircraftTypes' => AircraftTypeDTO::convertEntityListToDtoList($aircraftTypes),
             'aircrafts' => AircraftDTO::convertEntityListToDtoList($this->bidService->getAvailableAircrafts($aircraftTypes)),
             'ofp' => $ofp,
+            'simconnect' => $this->simConnectProps($request->user(), ! empty($bid->ofp_id)),
         ]);
 
+    }
+
+    /** What the Start flight button needs (AirSpain ACARS). */
+    private function simConnectProps(User $user, bool $dispatched): array
+    {
+        $open = $this->simConnect->openTrackingFor($user);
+
+        return [
+            'dispatched' => $dispatched,
+            'hasDevice' => SimDevice::where('user_id', $user->id)->whereNull('revoked_at')->exists(),
+            'tracking' => $open ? $this->simConnect->describe($open) : null,
+        ];
     }
 
     public function getDestinations(Request $request)

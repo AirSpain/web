@@ -1,6 +1,8 @@
 <?php
 
 use App\Exceptions\CustomException;
+use App\Http\Middleware\CheckSimConnectClientVersion;
+use App\Http\Middleware\EnsureSimDevice;
 use App\Http\Middleware\HandleAppearance;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ShareDashboardData;
@@ -27,6 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'dashboard_share' => ShareDashboardData::class,
+            'simconnect.device' => EnsureSimDevice::class,
+            'simconnect.version' => CheckSimConnectClientVersion::class,
         ]);
         $middleware->encryptCookies(except: ['appearance', 'sidebar_state']);
 

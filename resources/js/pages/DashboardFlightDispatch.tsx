@@ -10,6 +10,8 @@ import {
 import { FlightDispatch } from "@cristian9751/sky-portal-component-library";
 import { useState } from "react";
 import {router} from "@inertiajs/react";
+import StartFlightPanel from "@/components/simconnect/StartFlightPanel";
+import { isOpen, type SimConnectProps } from "@/components/simconnect/simconnect";
 
 type Props = {
     departure: AirportLocation;
@@ -17,6 +19,7 @@ type Props = {
     aircrafts: Aircraft[];
     aircraftTypes: AircraftType[];
     ofp?: SimbriefOfp | null,
+    simconnect?: SimConnectProps,
 };
 
 export default function DashboardFlightDispatch({
@@ -24,7 +27,8 @@ export default function DashboardFlightDispatch({
                                                     arrival,
                                                     aircrafts,
                                                     aircraftTypes,
-                                                    ofp: initialOfp
+                                                    ofp: initialOfp,
+                                                    simconnect
                                                 }: Props) {
     const [dispatchableData, setDispatchableData] =
         useState<DispatchableData | undefined>(undefined);
@@ -88,7 +92,20 @@ export default function DashboardFlightDispatch({
         // Tras los tres intentos no hay plan: el usuario cerró el popup sin generarlo
     };
 
+    const deleteBid = () => new Promise<void>((resolve, reject) => {
+        router.post('/dashboard/bid/cancel', {}, {
+            onSuccess: () => resolve(),
+            onError: (errors) => reject(errors)
+        })
+    });
+
+    // AirSpain ACARS: once the flight is dispatched, the bottom row has "Eliminar reserva" on the
+    // left and "Iniciar vuelo" on the right (StartFlightPanel). Before that, FlightDispatch shows its own row.
+    const withStartFlight = simconnect !== undefined
+        && (ofp != null || (simconnect.tracking !== null && isOpen(simconnect.tracking.status)));
+
     return (
+        <div className="grid gap-4">
         <FlightDispatch
             departure={departure}
             arrival={arrival}
@@ -98,12 +115,9 @@ export default function DashboardFlightDispatch({
             dispatchableData={dispatchableData}
             onFetchOfp={onFetchOfp}
             ofp={ofp}
-            onDeleteBid={() => new Promise<void>((resolve, reject) => {
-                router.post('/dashboard/bid/cancel', {}, {
-                    onSuccess: () => resolve(),
-                    onError: (errors) => reject(errors)
-                })
-            })}
+            onDeleteBid={withStartFlight ? undefined : deleteBid}
         />
+        {withStartFlight && simconnect && <StartFlightPanel simconnect={simconnect} onDeleteBid={deleteBid} />}
+        </div>
     );
 }
