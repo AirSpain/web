@@ -71,5 +71,14 @@
     "simconnect.delete_bid_confirm_action": "Sí, eliminar",
     "simconnect.delete_bid_cancel": "Cancelar",
     "simconnect.deleting_bid": "Eliminando...",
-    "simconnect.delete_bid_failed": "No se pudo eliminar la reserva. Inténtalo de nuevo."
+    "simconnect.delete_bid_failed": "No se pudo eliminar la reserva. Inténtalo de nuevo.",
+    "simconnect.error_simconnect_missing": "AirSpain ACARS está conectado, pero no encuentra SimConnect.dll en tu PC. Ábrelo: su ventana explica cómo arreglarlo.",
+    "simconnect.error_cannot_connect": "El simulador está abierto, pero no acepta la conexión de AirSpain ACARS. Ábrelo: su ventana explica qué hacer.",
+    "simconnect.device_simconnect_missing": "falta SimConnect.dll",
+    "simconnect.device_cannot_connect": "el simulador no conecta",
+    "jumpseat.done": "Has viajado a :icao. Ya puedes reservar desde allí.",
+    "jumpseat.error_has_bid": "Tienes una reserva en curso: cancélala antes de viajar a otro aeropuerto.",
+    "jumpseat.error_unknown_airport": "Ese aeropuerto no existe.",
+    "jumpseat.error_not_a_pilot": "No eres piloto de esta aerolínea.",
+    "jumpseat.error_generic": "No se ha podido viajar. Inténtalo de nuevo."
 }

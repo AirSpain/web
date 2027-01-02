@@ -11,13 +11,45 @@ El programa se llamaba AirSpainSimConnect: ahora es **AirSpain ACARS** (versión
 | API del listener (`/api/pair`, `/api/sync`, `/api/broadcasting/auth`, `/api/trackings/{id}/accept\|telemetry\|report`, `DELETE /api/device`) | `routes/api.php`, `app/Http/Controllers/SimConnect/SimConnectApiController.php` |
 | Rutas del panel para la página de reservas (código de emparejamiento, PCs, Iniciar vuelo, estado, cancelar, terminar) | `routes/dashboard.php`, `app/Http/Controllers/SimConnect/SimConnectDashboardController.php` |
 | Lógica | `app/service/impl/SimConnectPairingService.php`, `app/service/impl/SimConnectTrackingService.php` (con sus interfaces) |
-| Tablas | `database/migrations/2026_12_29_000001_create_simconnect_tables.php`: `sim_devices`, `sim_pairing_codes`, `flight_trackings`, `flight_tracking_samples`, `flight_tracking_events` y `flight_tracking_reports` |
+| Tablas (los vuelos llegan a ellas al terminar; durante el vuelo están en Redis) | `database/migrations/2026_12_29_000001_create_simconnect_tables.php`: `sim_devices`, `sim_pairing_codes`, `flight_trackings`, `flight_tracking_samples`, `flight_tracking_events` y `flight_tracking_reports` |
 | Seguridad | Middlewares `simconnect.device` (solo el token de un PC no revocado; el token de `/api/login` de un piloto no vale) y `simconnect.version` (426). Límites de intentos en `AppServiceProvider` |
 | Tarea programada | `simconnect:maintain` cada minuto: un despertar sin respuesta en 20 s pasa a `failed`, un vuelo sin datos durante 6 h pasa a `abandoned`, y se borran los códigos viejos |
 | Pantallas, hechas con los componentes de `@cristian9751/sky-portal-component-library` | `resources/js/components/simconnect/*`, `resources/js/pages/DashboardFlightDispatch.tsx` (fila de abajo: **Eliminar reserva** a la izquierda e **Iniciar vuelo** a la derecha, más el popup de emparejar) y `resources/js/pages/DashboardProfilePage.tsx` (sección **PCs emparejados**) |
 | Textos (i18n) | `lang/{es,en,fr,de}.json`, claves `simconnect.*`. Siguen el idioma elegido con el selector de idioma de la librería (`useI18n`), en `resources/js/components/simconnect/i18n.ts`. Un test comprueba que cada texto usado existe en los cuatro idiomas |
 | Configuración | `config/simconnect.php` |
 | Tests | `tests/Feature/SimConnect/*`: 37 tests |
+
+## Dónde se guardan los vuelos: Redis durante el vuelo, MySQL al terminar
+
+Lo pidió CristoPadre en el pull request: durante el vuelo, nada de ACARS se escribe en MySQL.
+
+- **Durante el vuelo:** el seguimiento (`FlightTracking`), sus eventos, sus muestras y los intentos de parte viven **solo en Redis**. Usan la conexión `simconnect`, que es la base **2**. La caché de permisos usa la 0 (conexión `default`) y la caché la 1, así que no se mezclan.
+- **Al terminar el vuelo:** cuando el parte se acepta, todo se copia a las tablas de MySQL (`flight_trackings`, `flight_tracking_events`, `flight_tracking_samples` y `flight_tracking_reports`) en **una transacción**, y se borra de Redis.
+- **Vuelos que terminan sin parte:** los cancelados, los fallidos (el programa no respondió) y los abandonados (6 horas sin datos) también pasan a MySQL en el momento en que terminan. Si no, se quedarían en Redis para siempre.
+- **Datos tardíos de un vuelo abandonado:** el contrato los admite, y ahora van directos a MySQL.
+- **Dónde está el código:** `app/service/impl/FlightTrackingStore.php` decide dónde vive cada cosa. El servicio de seguimiento ya no usa Eloquent directamente para los vuelos.
+- **Si algo falla al pasar a MySQL:** el movimiento se hace bajo un bloqueo y se puede repetir. Si el proceso muere entre la transacción y el borrado de Redis, la copia de MySQL gana y la de Redis se borra en el siguiente intento.
+
+**Claves en Redis** (con el prefijo de `REDIS_PREFIX`):
+- `simconnect:tracking:{id}`: hash con las columnas;
+- `simconnect:tracking:{id}:events`, `:samples` y `:reports`;
+- `simconnect:trackings` y `simconnect:user:{id}:trackings` / `simconnect:device:{id}:trackings`: índices para encontrar el vuelo abierto de un piloto o de un PC;
+- `simconnect:event-owner` y `simconnect:report-owner`: para que un mismo id nunca valga para dos vuelos.
+
+Para ver los vuelos en curso: `redis-cli -n 2 keys '*simconnect:tracking:*'`.
+
+**Importante en producción:** activa la persistencia de Redis (AOF o RDB). Si Redis se reinicia sin ella, los vuelos en curso se pierden del servidor. El programa del piloto no pierde nada: recibiría 410 y guardaría sus datos en su carpeta `archive`.
+
+**Variables** (todas opcionales):
+- `REDIS_SIMCONNECT_DB` (por defecto 2): la base de Redis de los vuelos en curso;
+- `SIMCONNECT_REDIS_CONNECTION` (por defecto `simconnect`): la conexión de `config/database.php`;
+- `SIMCONNECT_LIVE_STORE`: `redis` por defecto. `array` es solo para los tests: guarda en memoria y lo pierde al acabar cada petición.
+
+**Tests:** por defecto usan el almacén en memoria (`phpunit.xml`), así que no necesitan Redis. Para pasarlos contra un Redis real, usa una base aparte. Solo se borran las claves `simconnect:*` de esa base.
+
+```bash
+SIMCONNECT_LIVE_STORE=redis REDIS_SIMCONNECT_DB=15 php artisan test --filter=SimConnect
+```
 
 ## Despliegue
 

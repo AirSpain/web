@@ -21,6 +21,8 @@ class FlightTrackingReport extends Model
     protected $casts = [
         'payload' => 'array',
         'missing_event_ids' => 'array',
+        'report_seq' => 'integer',
+        'missing_rounds' => 'integer',
         'needs_review' => 'boolean',
         'received_at' => 'datetime',
         'accepted_at' => 'datetime',

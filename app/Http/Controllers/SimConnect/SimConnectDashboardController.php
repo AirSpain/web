@@ -60,6 +60,9 @@ class SimConnectDashboardController extends Controller
         if (isset($result['tracking'])) {
             $body['tracking'] = $this->tracking->describe($result['tracking']);
         }
+        if (array_key_exists('sim_problem', $result)) {
+            $body['sim_problem'] = $result['sim_problem'];
+        }
         if (isset($result['devices'])) {
             $body['devices'] = collect($result['devices'])->map(fn (SimDevice $d) => SimConnectTrackingService::deviceForWeb($d))->values();
         }
@@ -72,7 +75,7 @@ class SimConnectDashboardController extends Controller
         $t = $this->mine($request, $tracking);
         $this->tracking->expire($t);
 
-        return response()->json(['tracking' => $this->tracking->describe($t->fresh())]);
+        return response()->json(['tracking' => $this->tracking->describe($this->tracking->find($t->id) ?? $t)]);
     }
 
     public function current(Request $request): JsonResponse
@@ -80,7 +83,7 @@ class SimConnectDashboardController extends Controller
         $t = $this->tracking->openTrackingFor($request->user());
         if ($t !== null) {
             $this->tracking->expire($t);
-            $t = $t->fresh();
+            $t = $this->tracking->find($t->id);
         }
 
         return response()->json(['tracking' => $t ? $this->tracking->describe($t) : null]);
@@ -91,7 +94,7 @@ class SimConnectDashboardController extends Controller
         $t = $this->mine($request, $tracking);
         $this->tracking->cancel($t);
 
-        return response()->json(['tracking' => $this->tracking->describe($t->fresh())]);
+        return response()->json(['tracking' => $this->tracking->describe($this->tracking->find($t->id) ?? $t)]);
     }
 
     public function finish(Request $request, string $tracking): JsonResponse
@@ -99,11 +102,15 @@ class SimConnectDashboardController extends Controller
         $t = $this->mine($request, $tracking);
         $this->tracking->requestFinish($t);
 
-        return response()->json(['tracking' => $this->tracking->describe($t->fresh())]);
+        return response()->json(['tracking' => $this->tracking->describe($this->tracking->find($t->id) ?? $t)]);
     }
 
+    /** The pilot's own flight, from Redis while open or MySQL once ended; 404 otherwise. */
     private function mine(Request $request, string $id): FlightTracking
     {
-        return FlightTracking::where('user_id', $request->user()->id)->findOrFail($id);
+        $t = $this->tracking->find($id);
+        abort_if($t === null || (int) $t->user_id !== (int) $request->user()->id, 404);
+
+        return $t;
     }
 }

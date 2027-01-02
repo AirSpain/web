@@ -48,6 +48,7 @@ Route::post('/admin/roles/assign', [UserController::class, 'roleAssignment'])->n
 Route::get('/flight', [FlightController::class, 'index'])->name('flight');
 Route::post('/bid', [FlightController::class, 'submitReservation'])->name('bid.submit');
 Route::get('/bid/map', [FlightController::class, 'showReservationMap'])->name('bid.map');
+Route::post('/jumpseat', [FlightController::class, 'jumpseat'])->name('jumpseat');
 Route::get('/destinations', [FlightController::class, 'getDestinations'])->name('destinations');
 Route::get('/airport-location', [FlightController::class, 'getAirportLocation'])->name('airport-location');
 Route::post('/bid/dispatch', [FlightController::class, 'dispatchBid'])->name('bid.dispatch');

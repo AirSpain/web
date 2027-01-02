@@ -11,6 +11,15 @@
 */
 
 return [
+    /*
+    | While a flight is open, the flight, its events, samples and reports live only in Redis; when it
+    | ends (report accepted, cancelled, failed or abandoned) they move to the MySQL tables.
+    | live_store: "redis" (production) or "array" (tests only: lost at the end of each request).
+    | redis_connection: a connection of config/database.php; "simconnect" uses database 2, apart from
+    | the permissions cache (database 0, connection "default") and the cache (database 1).
+    */
+    'live_store' => env('SIMCONNECT_LIVE_STORE', 'redis'),
+    'redis_connection' => env('SIMCONNECT_REDIS_CONNECTION', 'simconnect'),
 
     // A listener older than this gets 426 and keeps its data until it is updated. Null: no minimum.
     'min_client_version' => env('SIMCONNECT_MIN_CLIENT_VERSION'),

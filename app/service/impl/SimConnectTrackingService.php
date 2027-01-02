@@ -6,11 +6,10 @@ use App\Events\SimDeviceSync;
 use App\Models\Airport;
 use App\Models\Bid;
 use App\Models\FlightTracking;
-use App\Models\FlightTrackingEvent;
 use App\Models\FlightTrackingReport;
-use App\Models\FlightTrackingSample;
 use App\Models\SimDevice;
 use App\Models\User;
+use App\service\interface\IFlightTrackingStore;
 use App\service\interface\ISimConnectTrackingService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,6 +22,9 @@ use Throwable;
  */
 class SimConnectTrackingService implements ISimConnectTrackingService
 {
+    /** Flights live in Redis while open and move to MySQL when they end (see FlightTrackingStore). */
+    public function __construct(private readonly IFlightTrackingStore $store) {}
+
     public function startFlight(User $user, ?int $deviceId): array
     {
         $bid = Bid::where('user_id', (string) $user->id)->first();
@@ -66,10 +68,11 @@ class SimConnectTrackingService implements ISimConnectTrackingService
                 return ['error' => 'listener_offline'];
             }
             if (! $device->isSimConnected()) {
-                return ['error' => 'sim_not_running'];
+                // The program may say why (SimConnect.dll missing, or the simulator refusing the connection).
+                return ['error' => 'sim_not_running', 'sim_problem' => $device->sim_status['problem'] ?? null];
             }
 
-            $tracking = FlightTracking::create([
+            $tracking = $this->store->create([
                 'user_id' => $user->id,
                 'device_id' => $device->id,
                 'bid_id' => $bid->id,
@@ -104,10 +107,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         ])->save();
 
         $user = $device->user;
-        $tracking = FlightTracking::where('device_id', $device->id)
-            ->whereIn('status', FlightTracking::OPEN)
-            ->latest('requested_at')
-            ->first();
+        $tracking = $this->store->openForDevice($device->id);
 
         $ws = config('simconnect.websocket');
         $websocket = ($ws['enabled'] ?? false) && ! empty($ws['host']) && ! empty($ws['app_key'])
@@ -127,7 +127,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
 
     public function accept(SimDevice $device, string $trackingId, array $body): array
     {
-        $tracking = FlightTracking::find($trackingId);
+        $tracking = $this->store->find($trackingId);
         if ($tracking === null || (int) $tracking->device_id !== (int) $device->id) {
             return [410, ['error' => 'unknown_tracking']];
         }
@@ -136,11 +136,13 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         }
 
         if (($body['accepted'] ?? false) === true) {
-            $tracking->forceFill(['status' => FlightTracking::ACTIVE, 'accepted_at' => now(), 'last_data_at' => now()])->save();
+            $tracking->forceFill(['status' => FlightTracking::ACTIVE, 'accepted_at' => now(), 'last_data_at' => now()]);
         } else {
             $reason = is_string($body['reason'] ?? null) ? mb_substr($body['reason'], 0, 40) : 'declined';
-            $tracking->forceFill(['status' => FlightTracking::FAILED, 'fail_reason' => $reason, 'ended_at' => now()])->save();
+            $tracking->forceFill(['status' => FlightTracking::FAILED, 'fail_reason' => $reason, 'ended_at' => now()]);
         }
+        $this->store->save($tracking);
+        $this->store->moveToDatabaseIfEnded($tracking);
         if (is_array($body['sim'] ?? null)) {
             $device->forceFill(['sim_status' => $this->trimSim($body['sim']), 'last_seen_at' => now()])->save();
         }
@@ -176,15 +178,13 @@ class SimConnectTrackingService implements ISimConnectTrackingService
                 'created_at' => $now,
             ];
         }
-        foreach (array_chunk($rows, 200) as $chunk) {
-            FlightTrackingSample::insert($chunk);
-        }
+        $this->store->addSamples($tracking, $rows);
 
         $acked = [];
         $rejected = [];
         $events = is_array($body['events'] ?? null) ? $body['events'] : [];
         $ids = array_values(array_filter(array_map(fn ($e) => is_array($e) && is_string($e['id'] ?? null) ? strtolower($e['id']) : null, $events)));
-        $known = $ids === [] ? [] : FlightTrackingEvent::whereIn('id', $ids)->pluck('tracking_id', 'id')->all();
+        $known = $this->store->eventOwners($ids);
         foreach ($events as $e) {
             $id = is_array($e) && is_string($e['id'] ?? null) ? strtolower($e['id']) : null;
             if ($id === null || ! Str::isUuid($id)) {
@@ -205,7 +205,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
 
                 continue;
             }
-            FlightTrackingEvent::insertOrIgnore([[
+            $this->store->addEvent($tracking, [
                 'id' => $id,
                 'tracking_id' => $tracking->id,
                 'seq' => is_int($e['seq'] ?? null) ? $e['seq'] : null,
@@ -215,7 +215,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
                 'data' => isset($e['data']) ? json_encode($e['data']) : null,
                 'snapshot' => isset($e['snapshot']) ? json_encode($e['snapshot']) : null,
                 'received_at' => $now,
-            ]]);
+            ]);
             $known[$id] = $tracking->id;
             $acked[] = $id;
         }
@@ -223,7 +223,8 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         $tracking->forceFill([
             'last_data_at' => $now,
             'late_data' => $tracking->late_data || $tracking->status === FlightTracking::ABANDONED,
-        ])->save();
+        ]);
+        $this->store->save($tracking);
 
         return [200, ['acked_event_ids' => $acked, 'rejected' => $rejected, 'sample_interval_s' => $tracking->sample_interval_s]];
     }
@@ -239,7 +240,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         }
 
         $reportId = strtolower($body['id']);
-        $report = FlightTrackingReport::find($reportId);
+        $report = $this->store->findReport($reportId);
         if ($report !== null && (string) $report->tracking_id !== (string) $tracking->id) {
             return [422, ['error' => 'report id belongs to another flight']];
         }
@@ -254,17 +255,20 @@ class SimConnectTrackingService implements ISimConnectTrackingService
             'reason' => is_string($body['reason'] ?? null) ? mb_substr($body['reason'], 0, 30) : null,
             'payload' => $body,
             'received_at' => now(),
-        ])->save();
+        ]);
+        $report->missing_rounds ??= 0;
+        $this->store->saveReport($tracking, $report);
 
         $listed = self::uuids($body['event_ids'] ?? []);
         $rejected = self::uuids($body['rejected_event_ids'] ?? []);
         $lost = self::uuids($body['lost_event_ids'] ?? []);
         $excused = array_flip(array_merge($rejected, $lost));
-        $have = $listed === [] ? [] : array_flip(FlightTrackingEvent::where('tracking_id', $tracking->id)->whereIn('id', $listed)->pluck('id')->all());
+        $have = array_flip($this->store->eventIdsOf($tracking, $listed));
         $missing = array_values(array_filter($listed, fn ($id) => ! isset($have[$id]) && ! isset($excused[$id])));
 
         if ($missing !== [] && $report->missing_rounds < (int) config('simconnect.report_missing_rounds')) {
-            $report->forceFill(['answer' => 'missing_events', 'missing_rounds' => $report->missing_rounds + 1, 'missing_event_ids' => $missing])->save();
+            $report->forceFill(['answer' => 'missing_events', 'missing_rounds' => $report->missing_rounds + 1, 'missing_event_ids' => $missing]);
+            $this->store->saveReport($tracking, $report);
 
             return [409, ['error' => 'missing_events', 'missing_event_ids' => $missing]];
         }
@@ -276,7 +280,8 @@ class SimConnectTrackingService implements ISimConnectTrackingService
             'needs_review' => $review,
             'missing_event_ids' => $missing === [] ? null : $missing,
             'accepted_at' => now(),
-        ])->save();
+        ]);
+        $this->store->saveReport($tracking, $report);
 
         $tracking->forceFill([
             'needs_review' => $tracking->needs_review || $review,
@@ -287,7 +292,8 @@ class SimConnectTrackingService implements ISimConnectTrackingService
             $tracking->status = FlightTracking::COMPLETED;
             $tracking->ended_at = now();
         }
-        $tracking->save();
+        $this->store->save($tracking);
+        $this->store->moveToDatabaseIfEnded($tracking); // the flight ended: everything goes to MySQL
 
         return [200, ['status' => $answer]];
     }
@@ -297,7 +303,9 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         if (! $tracking->isOpen()) {
             return;
         }
-        $tracking->forceFill(['status' => FlightTracking::CANCELLED, 'ended_at' => now()])->save();
+        $tracking->forceFill(['status' => FlightTracking::CANCELLED, 'ended_at' => now()]);
+        $this->store->save($tracking);
+        $this->store->moveToDatabaseIfEnded($tracking);
         if ($tracking->device_id !== null) {
             SimDeviceSync::send($tracking->device_id, 'cancelled', $tracking->id);
         }
@@ -308,35 +316,45 @@ class SimConnectTrackingService implements ISimConnectTrackingService
         if ($tracking->status !== FlightTracking::ACTIVE) {
             return;
         }
-        $tracking->forceFill(['status' => FlightTracking::FINISH_REQUESTED])->save();
+        $tracking->forceFill(['status' => FlightTracking::FINISH_REQUESTED]);
+        $this->store->save($tracking);
         if ($tracking->device_id !== null) {
             SimDeviceSync::send($tracking->device_id, 'finish_requested', $tracking->id);
         }
     }
 
+    /** An unanswered wake-up fails; a flight with no data for hours is abandoned. Both then move to MySQL. */
     public function expire(?FlightTracking $only = null): void
     {
-        $requested = FlightTracking::where('status', FlightTracking::REQUESTED)
-            ->where('requested_at', '<', now()->subSeconds((int) config('simconnect.request_timeout_s')));
-        $stale = FlightTracking::whereIn('status', [FlightTracking::ACTIVE, FlightTracking::FINISH_REQUESTED])
-            ->where('last_data_at', '<', now()->subMinutes((int) config('simconnect.abandon_after_minutes')));
-        if ($only !== null) {
-            $requested->whereKey($only->id);
-            $stale->whereKey($only->id);
+        $requestedBefore = now()->subSeconds((int) config('simconnect.request_timeout_s'));
+        $staleBefore = now()->subMinutes((int) config('simconnect.abandon_after_minutes'));
+        $trackings = $only === null ? $this->store->live() : array_filter([$this->store->findLive($only->id)]);
+        foreach ($trackings as $t) {
+            if ($t->status === FlightTracking::REQUESTED && $t->requested_at < $requestedBefore) {
+                $t->forceFill(['status' => FlightTracking::FAILED, 'fail_reason' => 'listener_offline', 'ended_at' => now()]);
+            } elseif (in_array($t->status, [FlightTracking::ACTIVE, FlightTracking::FINISH_REQUESTED], true) && $t->last_data_at !== null && $t->last_data_at < $staleBefore) {
+                $t->forceFill(['status' => FlightTracking::ABANDONED, 'ended_at' => now()]);
+            } else {
+                continue;
+            }
+            $this->store->save($t);
+            $this->store->moveToDatabaseIfEnded($t);
         }
-        $requested->update(['status' => FlightTracking::FAILED, 'fail_reason' => 'listener_offline', 'ended_at' => now()]);
-        $stale->update(['status' => FlightTracking::ABANDONED, 'ended_at' => now()]);
     }
 
     public function openTrackingFor(User $user): ?FlightTracking
     {
-        return FlightTracking::where('user_id', $user->id)->whereIn('status', FlightTracking::OPEN)->latest('requested_at')->first();
+        return $this->store->openForUser($user->id);
+    }
+
+    public function find(string $id): ?FlightTracking
+    {
+        return $this->store->find($id);
     }
 
     public function describe(FlightTracking $tracking): array
     {
-        $phase = FlightTrackingSample::where('tracking_id', $tracking->id)->whereNotNull('phase')->latest('id')->value('phase')
-            ?? FlightTrackingEvent::where('tracking_id', $tracking->id)->whereNotNull('phase')->orderByDesc('seq')->value('phase');
+        $phase = $this->store->latestPhase($tracking);
         $device = $tracking->device;
 
         return [
@@ -362,6 +380,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
             'sim_connected' => $d->isOnline() && $d->isSimConnected(),
             'sim_product' => $d->sim_status['product'] ?? null,
             'sim_state' => $d->sim_status['state'] ?? null,
+            'sim_problem' => $d->isOnline() && ! $d->isSimConnected() ? ($d->sim_status['problem'] ?? null) : null,
             'app_version' => $d->app_version,
             'last_seen_at' => $d->last_seen_at ? self::iso($d->last_seen_at) : null,
         ];
@@ -381,7 +400,7 @@ class SimConnectTrackingService implements ISimConnectTrackingService
     /** Data is the pilot's: a PC the same pilot paired again may still deliver it. 410 only if cancelled or unknown. */
     private function trackingForData(SimDevice $device, string $trackingId): ?FlightTracking
     {
-        $t = FlightTracking::find($trackingId);
+        $t = $this->store->find($trackingId);
         if ($t === null || (int) $t->user_id !== (int) $device->user_id || $t->status === FlightTracking::CANCELLED) {
             return null;
         }
@@ -410,7 +429,12 @@ class SimConnectTrackingService implements ISimConnectTrackingService
     /** Only what the web shows about the simulator; never anything large. */
     private function trimSim(array $sim): array
     {
-        return array_intersect_key($sim, array_flip(['connected', 'product', 'version', 'state', 'paused', 'aircraft', 'position']));
+        $sim = array_intersect_key($sim, array_flip(['connected', 'product', 'version', 'state', 'paused', 'aircraft', 'position', 'problem']));
+        if (isset($sim['problem']) && ! in_array($sim['problem'], ['simconnect_missing', 'cannot_connect'], true)) {
+            unset($sim['problem']);
+        }
+
+        return $sim;
     }
 
     private function keepTracking(FlightTracking $tracking, array $body): bool

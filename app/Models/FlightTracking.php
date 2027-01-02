@@ -63,6 +63,9 @@ class FlightTracking extends Model
         'late_data' => 'boolean',
         'user_id' => 'integer',
         'device_id' => 'integer',
+        'bid_id' => 'integer',
+        'airline_id' => 'integer',
+        'aircraft_id' => 'integer',
         'sample_interval_s' => 'integer',
         'needs_review' => 'boolean',
     ];

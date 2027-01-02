@@ -63,4 +63,9 @@ class AirlineRepository implements IAirlineRepository
             $userId => ['location' => $location],
         ]);
     }
+
+    public function updateUserLocationInAirline(Airline $airline, int $userId, string $location): void
+    {
+        $airline->users()->updateExistingPivot($userId, ['location' => $location]);
+    }
 }
