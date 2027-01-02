@@ -27,4 +27,7 @@ interface  IAirlineRepository
     public function findUserAtachedToAirline(Airline $airline, int $userId) : mixed;
     public function saveUserAtachementToAirline(Airline $airline, int $userId, ?string $location) : void;
 
+    /** Moves an existing pilot of this airline to another airport (jumpseat). */
+    public function updateUserLocationInAirline(Airline $airline, int $userId, string $location): void;
+
 }

@@ -75,5 +75,10 @@
     "simconnect.error_simconnect_missing": "AirSpain ACARS est connecté, mais ne trouve pas SimConnect.dll sur votre PC. Ouvrez-le : sa fenêtre explique comment corriger cela.",
     "simconnect.error_cannot_connect": "Le simulateur est ouvert, mais n'accepte pas la connexion d'AirSpain ACARS. Ouvrez-le : sa fenêtre explique quoi faire.",
     "simconnect.device_simconnect_missing": "SimConnect.dll manquant",
-    "simconnect.device_cannot_connect": "le simulateur ne se connecte pas"
+    "simconnect.device_cannot_connect": "le simulateur ne se connecte pas",
+    "jumpseat.done": "Vous êtes arrivé à :icao. Vous pouvez réserver depuis là.",
+    "jumpseat.error_has_bid": "Vous avez une réservation en cours : annulez-la avant de partir vers un autre aéroport.",
+    "jumpseat.error_unknown_airport": "Cet aéroport n'existe pas.",
+    "jumpseat.error_not_a_pilot": "Vous n'êtes pas pilote de cette compagnie.",
+    "jumpseat.error_generic": "Le déplacement n'a pas pu être effectué. Réessayez."
 }

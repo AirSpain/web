@@ -20,6 +20,7 @@ use App\service\interface\IRouteService;
 use App\service\interface\ISimConnectTrackingService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class FlightController extends Controller
@@ -100,6 +101,22 @@ class FlightController extends Controller
         $destinations = $this->airlineService->getDestinations($request->airlineId, $request->departureAirportIcao);
 
         return response()->json(array_map(fn (DestinationDTO $destination) => AirportLocationDTO::build($destination->airport->toArray()), $destinations));
+    }
+
+    /** Jumpseat from the reservation map: the pilot moves to another airport in that airline. */
+    public function jumpseat(Request $request)
+    {
+        $validated = $request->validate([
+            'airlineId' => ['required', 'integer'],
+            'icao' => ['required', 'string', 'max:8'],
+        ]);
+        $airlineId = (int) $validated['airlineId'];
+        $problem = $this->pilotService->jumpseat($request->user()->id, $airlineId, $validated['icao']);
+        if ($problem !== null) {
+            throw ValidationException::withMessages(['jumpseat' => $problem]); // the page shows it in the pilot's language
+        }
+
+        return redirect()->route('dashboard.bid.map', ['airlineId' => $airlineId]);
     }
 
     public function showReservationMap(Request $request)
